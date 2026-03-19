@@ -10,39 +10,56 @@ except ImportError:
 # Defines what import * imports
 #   This will contain all enumerable classes
 # Import product classes seperately
-__all__ = [ "KTD2061_RegMap", "KTD2061_EnableMode", "KTD2061_CoolExtend", 
-            "KTD2061_FadeRate", "KTD2061_RGBModuleSelect",
-            "RGB_LED_Select", "Common_Colors" ]
+__all__ = [ "KTD2061_RegMap", "KTD2061_RGBModuleSelect", "KTD2052_RegMap", "KTD2052_RGBModuleSelect",
+            "EnableMode", "CoolExtend_Temp",  "RGB_LED_Select", "FadeRate", "Common_Colors"]
 
-""" RGB Configuration for sRGB LEDs."""
+""" 
+    RGB Configuration for sRGB LEDs.
+"""
 # RGB maximum current settings per LED Temperature Derating, Ipulse(max) & per
 #   good White Color Balance or the Application's Brightness requirement.
 #   The sRGB color coordinates will be scaled by the below maximums.
-_RMAX = 120  # 120/8 = 15mA, limited to 60mA*25%=15mA red Ipulse, per Everbright
-_GMAX = 104  # 103/8 = 13mA, limited to 16mA up to Ta = 50C, per Everbright
-_BMAX = 128  # 128/8 = 16mA, limited to 16mA up to Ta = 50C, per Everbright
+_KTD2061_SERIES_RMAX = 120  # 120/8 = 15mA, limited to 60mA*25%=15mA red Ipulse, per Everbright
+_KTD2061_SERIES_GMAX = 104  # 103/8 = 13mA, limited to 16mA up to Ta = 50C, per Everbright
+_KTD2061_SERIES_BMAX = 128  # 128/8 = 16mA, limited to 16mA up to Ta = 50C, per Everbright
+
+# In this case, 8mA is by brightness choice, but blue is increased for balance.
+#   Generally, the Everbright RGB can run as high as 15mA for red
+#   and 16mA for green and blue indefinitly up to Ta=50C,
+#   per the manufacturer's recommendations.
+_KTD2052_SERIES_RMAX = 64  # 64/8 = 8mA
+_KTD2052_SERIES_GMAX = 64  # 64/8 = 8mA
+_KTD2052_SERIES_BMAX = 80  # 80/8 = 10mA
 
 # generate the scaled sRGB integer lists using floating-point precision
 # math is per sRGB description in Wikipedia
 _SRGB_ALPHA = 0.04045
 _SRGB_PHI = 12.92
 _SRGB_GAMMA = 2.4
-_SRED_LST = [0]
-_SGRN_LST = [0]
-_SBLU_LST = [0]
+_KTD2061_SERIES_SRED_LST = [0]
+_KTD2061_SERIES_SGRN_LST = [0]
+_KTD2061_SERIES_SBLU_LST = [0]
+_KTD2052_SERIES_SRED_LST = [0]
+_KTD2052_SERIES_SGRN_LST = [0]
+_KTD2052_SERIES_SBLU_LST = [0]
 for i in range(1, 24, 1):
-    _SRED_LST.append(round(((i/255.0)/_SRGB_PHI)*_RMAX))
-    _SGRN_LST.append(round(((i/255.0)/_SRGB_PHI)*_GMAX))
-    _SBLU_LST.append(round(((i/255.0)/_SRGB_PHI)*_BMAX))
+    _KTD2061_SERIES_SRED_LST.append(round(((i/255.0)/_SRGB_PHI)*_KTD2061_SERIES_RMAX))
+    _KTD2061_SERIES_SGRN_LST.append(round(((i/255.0)/_SRGB_PHI)*_KTD2061_SERIES_GMAX))
+    _KTD2061_SERIES_SBLU_LST.append(round(((i/255.0)/_SRGB_PHI)*_KTD2061_SERIES_BMAX))
+    _KTD2052_SERIES_SRED_LST.append(round(((i/255.0)/_SRGB_PHI)*_KTD2052_SERIES_RMAX))
+    _KTD2052_SERIES_SGRN_LST.append(round(((i/255.0)/_SRGB_PHI)*_KTD2052_SERIES_GMAX))
+    _KTD2052_SERIES_SBLU_LST.append(round(((i/255.0)/_SRGB_PHI)*_KTD2052_SERIES_BMAX))
 for i in range(24, 256, 1):
-    _SRED_LST.append(round(pow((i/255.0 + _SRGB_ALPHA)/(1 + _SRGB_ALPHA), _SRGB_GAMMA)*_RMAX))
-    _SGRN_LST.append(round(pow((i/255.0 + _SRGB_ALPHA)/(1 + _SRGB_ALPHA), _SRGB_GAMMA)*_GMAX))
-    _SBLU_LST.append(round(pow((i/255.0 + _SRGB_ALPHA)/(1 + _SRGB_ALPHA), _SRGB_GAMMA)*_BMAX))
+    _KTD2061_SERIES_SRED_LST.append(round(pow((i/255.0 + _SRGB_ALPHA)/(1 + _SRGB_ALPHA), _SRGB_GAMMA)*_KTD2061_SERIES_RMAX))
+    _KTD2061_SERIES_SGRN_LST.append(round(pow((i/255.0 + _SRGB_ALPHA)/(1 + _SRGB_ALPHA), _SRGB_GAMMA)*_KTD2061_SERIES_GMAX))
+    _KTD2061_SERIES_SBLU_LST.append(round(pow((i/255.0 + _SRGB_ALPHA)/(1 + _SRGB_ALPHA), _SRGB_GAMMA)*_KTD2061_SERIES_BMAX))
+    _KTD2052_SERIES_SRED_LST.append(round(pow((i/255.0 + _SRGB_ALPHA)/(1 + _SRGB_ALPHA), _SRGB_GAMMA)*_KTD2052_SERIES_RMAX))
+    _KTD2052_SERIES_SGRN_LST.append(round(pow((i/255.0 + _SRGB_ALPHA)/(1 + _SRGB_ALPHA), _SRGB_GAMMA)*_KTD2052_SERIES_GMAX))
+    _KTD2052_SERIES_SBLU_LST.append(round(pow((i/255.0 + _SRGB_ALPHA)/(1 + _SRGB_ALPHA), _SRGB_GAMMA)*_KTD2052_SERIES_BMAX))
 
 """
-    KTD2061 Line Classes
+    KTD2061 Series Classes
 """
-
 class KTD2061_RegMap:
     REG_ID      = 0x00
     REG_MONITOR = 0x01
@@ -60,28 +77,6 @@ class KTD2061_RegMap:
     REG_ISELC12 = 0x0D
     REG_ISELC34 = 0x0E
 
-class KTD2061_EnableMode:
-    MODE_GLOBAL_OFF = 0b00   
-    MODE_NIGHT      = 0b01 # 0 - 1.5mA range
-    MODE_DAY        = 0b10 # 0 - 24mA range (Normal Mode)
-    MODE_RESET_REGS = 0b11 # Reset all Registers to Default
-
-class KTD2061_CoolExtend:
-    DEGREES_135C = 0b00
-    DEGREES_120C = 0b01
-    DEGREES_105C = 0b10
-    DEGREES_90C  = 0b11
-
-class KTD2061_FadeRate:
-    RATE_31MS   = 0b000
-    RATE_63MS   = 0b001
-    RATE_125MS  = 0b010
-    RATE_250MS  = 0b011
-    RATE_500MS  = 0b100
-    RATE_1000MS = 0b101
-    RATE_2000MS = 0b110
-    RATE_4000MS = 0b111
-
 class KTD2061_RGBModuleSelect:
     RGB_MODULE_A1  =  1
     RGB_MODULE_A2  =  2
@@ -96,9 +91,69 @@ class KTD2061_RGBModuleSelect:
     RGB_MODULE_C3  = 11
     RGB_MODULE_C4  = 12
     RGB_MODULE_ALL = 13
+
+"""
+    KTD2052 Series Classes
+"""
+class KTD2052_RegMap:
+    REG_ID      = 0x00
+    REG_MONITOR = 0x01
+    REG_CONTROL = 0x02
+    REG_IRED1   = 0x03
+    REG_IGRN1   = 0x04
+    REG_IBLU1   = 0x05
+    REG_IRED2   = 0x06
+    REG_IGRN2   = 0x07
+    REG_IBLU2   = 0x08
+    REG_IRED3   = 0x09
+    REG_IGRN3   = 0x0A
+    REG_IBLU3   = 0x0B
+    REG_IRED4   = 0x0C
+    REG_IGRN4   = 0x0D
+    REG_IBLU4   = 0x0E
+    REG_PG_CNTL = 0x0F
+    REG_PG_FADE = 0x10
+    REG_PG_RGB1 = 0x11
+    REG_PG_RGB2 = 0x12
+    REG_PG_RGB3 = 0x13
+    REG_PG_RGB4 = 0x14
+    REG_PG_WDT  = 0x15 # Requires 2 writes
+
+class KTD2052_RGBModuleSelect:
+    RGB_MODULE_1  =  1
+    RGB_MODULE_2  =  2
+    RGB_MODULE_3  =  3
+    RGB_MODULE_4  =  4
+
+
+
+
+
 """ 
     General Classes for RGB LED Control and Color Representation
 """
+class EnableMode:
+    MODE_GLOBAL_OFF = 0b00   
+    MODE_NIGHT      = 0b01 # 0 - 1.5mA range
+    MODE_DAY        = 0b10 # 0 - 24mA range (Normal Mode)
+    MODE_RESET_REGS = 0b11 # Reset all Registers to Default
+
+class CoolExtend_Temp:
+    DEGREES_135C = 0b00
+    DEGREES_120C = 0b01
+    DEGREES_105C = 0b10
+    DEGREES_90C  = 0b11
+
+class FadeRate:
+    RATE_31MS   = 0b000
+    RATE_63MS   = 0b001
+    RATE_125MS  = 0b010
+    RATE_250MS  = 0b011
+    RATE_500MS  = 0b100
+    RATE_1000MS = 0b101
+    RATE_2000MS = 0b110
+    RATE_4000MS = 0b111
+
 class RGB_LED_Select:
     RED    = 0
     GREEN  = 1
@@ -133,7 +188,11 @@ class Common_Colors:
     BROWN      = 0xA52A2A
 
 """
-    Parent Class
+###########################################################################
+# Kinetic RGB Parent Class  ###############################################
+###########################################################################
+# Validation should be handled by all functions call these
+# Typically not for usage anywhere besides within Driver
 """
 class Kinetic_LEDs:
     def __init__(self, i2cBus):
@@ -160,30 +219,51 @@ class Kinetic_LEDs:
             raise OSError(f"I2C Read failed when reading Reg 0x{regAddr:02X}: {e}")
             
 
-    def _lookUpScaledSRGB(self, hexColorCode):
-        return (_SRED_LST[(hexColorCode >> 16) & 0xFF], 
-                _SGRN_LST[(hexColorCode >>  8) & 0xFF], 
-                _SBLU_LST[(hexColorCode >>  0) & 0xFF])
+    def _lookUpScaledSRGB(self, seriesNum, hexColorCode):
+        if seriesNum == 2061:
+            return (_KTD2061_SERIES_SRED_LST[(hexColorCode >> 16) & 0xFF], 
+                    _KTD2061_SERIES_SGRN_LST[(hexColorCode >>  8) & 0xFF], 
+                    _KTD2061_SERIES_SBLU_LST[(hexColorCode >>  0) & 0xFF])
+        elif seriesNum == 2052:
+            return (_KTD2052_SERIES_SRED_LST[(hexColorCode >> 16) & 0xFF], 
+                    _KTD2052_SERIES_SGRN_LST[(hexColorCode >>  8) & 0xFF], 
+                    _KTD2052_SERIES_SBLU_LST[(hexColorCode >>  0) & 0xFF])
+        else:
+            raise ValueError("Unsupported Series. Only 2061 and 2052 are supported.")
 
 
-    def _setColorOption(self, device, colorOption, hexColorCode, adjustColor):
+    def _setColorOption(self, device, seriesNum, colorOption, hexColorCode, adjustColor):
         '''        
-        Assums correct input aside from color option. 
+        Assumes correct input aside from color option. 
         Error checking should be done in inherited class methods, this is a private method that assumes valid input.
         
         Note: Handles both adjustment and non-adjustment of colors -> pay attention to return in inherited methods.
         :returns: final color hex code.
         '''
         
-        if (colorOption == 0):
-            registerGroup = [KTD2061_RegMap.REG_IRED0, KTD2061_RegMap.REG_IGRN0, KTD2061_RegMap.REG_IBLU0]
-        elif (colorOption == 1):
-            registerGroup = [KTD2061_RegMap.REG_IRED1, KTD2061_RegMap.REG_IGRN1, KTD2061_RegMap.REG_IBLU1]
+        if seriesNum == 2061:
+            if (colorOption == 0):   
+                registerGroup = [KTD2061_RegMap.REG_IRED0, KTD2061_RegMap.REG_IGRN0, KTD2061_RegMap.REG_IBLU0]
+            elif (colorOption == 1): 
+                registerGroup = [KTD2061_RegMap.REG_IRED1, KTD2061_RegMap.REG_IGRN1, KTD2061_RegMap.REG_IBLU1]
+            else: 
+                raise ValueError("colorOption must be 0 or 1 for 2061 Series")
+        elif seriesNum == 2052:
+            if (colorOption == 1):   
+                registerGroup = [KTD2052_RegMap.REG_IRED1, KTD2052_RegMap.REG_IGRN1, KTD2052_RegMap.REG_IBLU1]
+            elif (colorOption == 2): 
+                registerGroup = [KTD2052_RegMap.REG_IRED2, KTD2052_RegMap.REG_IGRN2, KTD2052_RegMap.REG_IBLU2]
+            elif (colorOption == 3): 
+                registerGroup = [KTD2052_RegMap.REG_IRED3, KTD2052_RegMap.REG_IGRN3, KTD2052_RegMap.REG_IBLU3]
+            elif (colorOption == 4): 
+                registerGroup = [KTD2052_RegMap.REG_IRED4, KTD2052_RegMap.REG_IGRN4, KTD2052_RegMap.REG_IBLU4]
+            else: 
+                raise ValueError("colorOption must be 1, 2, 3, or 4 for 2052 Series")
         else:
-            raise ValueError("colorOption must be 0 or 1")
+            raise ValueError("Unsupported Series. Only 2061 and 2052 are supported.")
         
         if adjustColor:
-            red, grn, blu = self._lookUpScaledSRGB(hexColorCode)
+            red, grn, blu = self._lookUpScaledSRGB(seriesNum, hexColorCode)
         else:
             red = (hexColorCode >> 16) & 0xFF
             grn = (hexColorCode >>  8) & 0xFF
@@ -195,20 +275,42 @@ class Kinetic_LEDs:
         return ((red << 16) | (grn << 8) | blu)
 
 
-    def _scaleColorBrightness(self, device, colorOption, scaledColorHexCode, rgbSelect, newBrightnessPercent):        
+    def _scaleColorBrightness(self, device, seriesNum, colorOption, scaledColorHexCode, rgbSelect, newBrightnessPercent):        
         '''
         Always takes the sRGB value of the color as input -> Consistent Brightness 
         
         Note: Will clamp values scaled too high or too low to their respective values
-        :returns: final color hex code after scale always
+        :returns: final color hex code after scale
         '''
-        
         brightnessScale = newBrightnessPercent / 100
         
-        if (colorOption == 0):   registerGroup = [KTD2061_RegMap.REG_IRED0, KTD2061_RegMap.REG_IGRN0, KTD2061_RegMap.REG_IBLU0]
-        elif (colorOption == 1): registerGroup = [KTD2061_RegMap.REG_IRED1, KTD2061_RegMap.REG_IGRN1, KTD2061_RegMap.REG_IBLU1]
-        else: raise ValueError("colorOption must be 0 or 1")
-
+        if seriesNum == 2061:
+            rMax = _KTD2061_SERIES_RMAX
+            gMax = _KTD2061_SERIES_GMAX
+            bMax = _KTD2061_SERIES_BMAX
+            if (colorOption == 0):   
+                registerGroup = [KTD2061_RegMap.REG_IRED0, KTD2061_RegMap.REG_IGRN0, KTD2061_RegMap.REG_IBLU0]
+            elif (colorOption == 1): 
+                registerGroup = [KTD2061_RegMap.REG_IRED1, KTD2061_RegMap.REG_IGRN1, KTD2061_RegMap.REG_IBLU1]
+            else: 
+                raise ValueError("colorOption must be 0 or 1 for 2061 Series")
+        elif seriesNum == 2052:
+            rMax = _KTD2052_SERIES_RMAX
+            gMax = _KTD2052_SERIES_GMAX
+            bMax = _KTD2052_SERIES_BMAX
+            if (colorOption == 1):   
+                registerGroup = [KTD2052_RegMap.REG_IRED1, KTD2052_RegMap.REG_IGRN1, KTD2052_RegMap.REG_IBLU1]
+            elif (colorOption == 2): 
+                registerGroup = [KTD2052_RegMap.REG_IRED2, KTD2052_RegMap.REG_IGRN2, KTD2052_RegMap.REG_IBLU2]
+            elif (colorOption == 3): 
+                registerGroup = [KTD2052_RegMap.REG_IRED3, KTD2052_RegMap.REG_IGRN3, KTD2052_RegMap.REG_IBLU3]
+            elif (colorOption == 4): 
+                registerGroup = [KTD2052_RegMap.REG_IRED4, KTD2052_RegMap.REG_IGRN4, KTD2052_RegMap.REG_IBLU4]
+            else: 
+                raise ValueError("colorOption must be 1, 2, 3, or 4 for 2052 Series")
+        else:
+            raise ValueError("Unsupported Series. Only 2061 and 2052 are supported.")
+        
         red = (scaledColorHexCode >> 16) & 0xFF
         grn = (scaledColorHexCode >>  8) & 0xFF
         blu = (scaledColorHexCode >>  0) & 0xFF
@@ -218,35 +320,35 @@ class Kinetic_LEDs:
             scaledGrn = round(grn * brightnessScale)
             scaledBlu = round(blu * brightnessScale)
             
-            if (scaledRed > _RMAX):
-                scaledRed = _RMAX
+            if (scaledRed > rMax):
+                scaledRed = rMax
                 print("Warning: Red value scaled above maximum, clamping to max value")
-            if (scaledGrn > _GMAX):
-                scaledGrn = _GMAX
+            if (scaledGrn > gMax):
+                scaledGrn = gMax
                 print("Warning: Green value scaled above maximum, clamping to max value")
-            if (scaledBlu > _BMAX):
-                scaledBlu = _BMAX
+            if (scaledBlu > bMax):
+                scaledBlu = bMax
                 print("Warning: Blue value scaled above maximum, clamping to max value")
             newColor = ((scaledRed << 16) | (scaledGrn << 8) | scaledBlu)
             
         elif (rgbSelect == RGB_LED_Select.RED):
             scaledRed = round(red * brightnessScale)
-            if (scaledRed > _RMAX): 
-                scaledRed = _RMAX
+            if (scaledRed > rMax): 
+                scaledRed = rMax
                 print("Warning: Red value scaled above maximum, clamping to max value")
             newColor = ((scaledRed << 16) | (grn << 8) | blu)
         
         elif (rgbSelect == RGB_LED_Select.GREEN):
             scaledGrn = round(grn * brightnessScale)
-            if (scaledGrn > _GMAX): 
-                scaledGrn = _GMAX
+            if (scaledGrn > gMax): 
+                scaledGrn = gMax
                 print("Warning: Green value scaled above maximum, clamping to max value")
             newColor = ((red << 16) | (scaledGrn << 8) | blu)
 
         elif (rgbSelect == RGB_LED_Select.BLUE):
             scaledBlu = round(blu * brightnessScale)
-            if (scaledBlu > _BMAX): 
-                scaledBlu = _BMAX
+            if (scaledBlu > bMax): 
+                scaledBlu = bMax
                 print("Warning: Blue value scaled above maximum, clamping to max value")
             newColor = ((red << 16) | (grn << 8) | scaledBlu)
 
@@ -256,12 +358,12 @@ class Kinetic_LEDs:
 
         return newColor
 
-
-
 """
-    KTD2061 Line Specific Class - inherits from Kinetic_LEDs
+###########################################################################
+# KTD2061 Series Specific Class - inherits from Kinetic_LEDs ##############
+###########################################################################
 """
-class LINE_KTD2061(Kinetic_LEDs):
+class SERIES_KTD2061(Kinetic_LEDs):
     def __init__(self, i2cBus, slaveAddr = 0x68):
         super().__init__(i2cBus)
         self._address = slaveAddr
@@ -282,13 +384,13 @@ class LINE_KTD2061(Kinetic_LEDs):
 
     def check_device_status(self):
         '''
-        Please refer to page 9, 10, and 16 of the KTD2061 Line datasheet for more details.
+        Please refer to page 9, 10, and 16 of the KTD2061 Series datasheet for more details.
         Reads and validates Register 0x00
             Bits  : Description
             [7:5] : Vendor ID 
                         0b101 for Kinetic Technologies
             [4:0] : Die ID
-                        0b00100 for KTD2061/60/59/58 Line
+                        0b00100 for KTD2061/60/59/58 Series
         Reads and parses Register 0x01
             Bits  : Description
             [7:4] : Die Revison 
@@ -313,7 +415,7 @@ class LINE_KTD2061(Kinetic_LEDs):
         idReg = self._readOneRegister(self._device, KTD2061_RegMap.REG_ID)
         if ((idReg >> 5) == 0b101) and ((idReg & 0b11111) == 0b00100):
             print(f"Kinetic Technologies Vendor ID {(idReg >> 5):b} confirmed")
-            print(f"KTD2061 Line Die ID {(idReg & 0b11111):05b} confirmed.")
+            print(f"KTD2061 Series Die ID {(idReg & 0b11111):05b} confirmed.")
         else:
             print("Warning: Vendor ID does not match Kinetic or Die Id does not match KTD2061")
         
@@ -331,18 +433,18 @@ class LINE_KTD2061(Kinetic_LEDs):
         return idReg, statusReg
 
 
-    def control_all_modes(self, enableMode = KTD2061_EnableMode.MODE_DAY, 
+    def control_all_modes(self, enableMode = EnableMode.MODE_DAY, 
                                 brightExtend = 1, 
-                                coolExtend   = KTD2061_CoolExtend.DEGREES_105C, 
-                                fadeRate     = KTD2061_FadeRate.RATE_500MS,):
+                                coolExtend   = CoolExtend_Temp.DEGREES_105C, 
+                                fadeRate     = FadeRate.RATE_500MS,):
         '''
         Sets the mode of the LEDS.
-        Refer to page 9-10 of the datasheet for KTD2061 Line for more details
+        Refer to page 9-10 of the datasheet for KTD2061 Series for more details
         
-        :parm enableMode:   see KTD2061_EnableMode for options, default is MODE_DAY
+        :parm enableMode:   see EnableMode for options, default is MODE_DAY
         :parm brightExtend: 0 = Disabled, 1 = Enabled (default)
-        :parm coolExtend:   see KTD2061_CoolExtend for options, default is DEGREES_105C
-        :parm fadeRate:     see KTD2061_FadeRate for options, default is RATE_500MS
+        :parm coolExtend:   see CoolExtend_Temp for options, default is DEGREES_105C
+        :parm fadeRate:     see FadeRate for options, default is RATE_500MS
         '''
         for param, name, validRange in ((enableMode, "enableMode", 4), 
                                         (brightExtend, "brightExtend", 2), 
@@ -360,14 +462,14 @@ class LINE_KTD2061(Kinetic_LEDs):
         '''
         Turns on/off all 12 RGB LED Modules simultaneously, with fade rate applying.
         Do not use this function to reset part.
-        Refer to page 9, 11 of the datasheet for KTD2061 Line for more details
+        Refer to page 9, 11 of the datasheet for KTD2061 Series for more details
         
         Note: 
             If RGB Modules are selectively enabled off, neither Day nor Night Mode will turn on those modules
             By the same Principle, if color0/color1 are set to 0x000000, 
                 neither Day nor Night mode will turn on the modules using those.
-        :parm enableMode:   see KTD2061_EnableMode for options, limited to first 3
-        :parm fadeRate:     see KTD2061_FadeRate for options
+        :parm enableMode:   see EnableMode for options, limited to first 3
+        :parm fadeRate:     see FadeRate for options
         '''
         for param, name, validRange in ((enableMode, "enableMode", 3), (fadeRate, "fadeRate", 8)):
             if not isinstance(param, int):
@@ -381,14 +483,14 @@ class LINE_KTD2061(Kinetic_LEDs):
     def control_fade_rate_only(self, fadeRate):
         '''
         Sets the fade rate of the LEDS.
-        Refer to page 10 of the datasheet for KTD2061 Line for more details
+        Refer to page 10 of the datasheet for KTD2061 Series for more details
         
-        :parm fadeRate: see KTD2061_FadeRate for options
+        :parm fadeRate: see FadeRate for options
         '''
         if not isinstance(fadeRate, int):
             raise TypeError(f"fadeRate must be an int, got {type(fadeRate).__name__}")
         if fadeRate not in range(8):
-            raise ValueError("fadeRate must be a valid KTD2061_FadeRate option (3-bit value)")
+            raise ValueError("fadeRate must be a valid FadeRate option (3-bit value)")
 
         self._configByte = (self._configByte & 0b11111000) | fadeRate
         self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, self._configByte)
@@ -397,7 +499,7 @@ class LINE_KTD2061(Kinetic_LEDs):
         '''
         Resets all device registers to their default values.
         '''
-        self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, (self._configByte | (KTD2061_EnableMode.MODE_RESET_REGS << 6)))
+        self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, (self._configByte | (EnableMode.MODE_RESET_REGS << 6)))
         self._color0NoScale = 0x282828 # default Values in corresponding regs [0x03, 0x04, 0x05]
         self._color1NoScale = 0x606060 # default Values in corresponding regs [0x06, 0x07, 0x08]
         self._color0Scaled = None
@@ -415,7 +517,7 @@ class LINE_KTD2061(Kinetic_LEDs):
         Supports both with and without adjusting for sRGB (visual)
             Please try out with and without adjusting for better understanding 
         
-        Refer page 11 and 17-18 of the datasheet for KTD2061 Line for more details.
+        Refer page 11 and 17-18 of the datasheet for KTD2061 Series for more details.
         
         :parm hexColorCode: 24-bit hex color code in the format 0xRRGGBB
         :parm adjustColor: adjusts the color values based on the SRGB lookup table if True
@@ -424,7 +526,7 @@ class LINE_KTD2061(Kinetic_LEDs):
             raise TypeError(f"hexColorCode must be an int, got {type(hexColorCode).__name__}")
         if hexColorCode < 0x000000 or hexColorCode > 0xFFFFFF:
             raise ValueError("hexColorCode must be a valid 24-bit hex color code")
-        newColor = self._setColorOption(self._device, 0, hexColorCode, adjustColor)
+        newColor = self._setColorOption(self._device, 2061, 0, hexColorCode, adjustColor)
         
         self._color0NoScale = hexColorCode
         self._color0Scaled = None if not adjustColor else newColor
@@ -435,7 +537,7 @@ class LINE_KTD2061(Kinetic_LEDs):
         This can be used in tandem with set_color0 to create an array of colors.
         Supports both with and without adjusting for sRGB (visual)
             Please try out with and without adjusting for better understanding 
-        Refer page 11 and 17-18 of the datasheet for KTD2061 Line for more details.
+        Refer page 11 and 17-18 of the datasheet for KTD2061 Series for more details.
         
         :parm hexColorCode: 24-bit hex color code in the format 0xRRGGBB
         :parm adjustColor: adjusts the color values based on the SRGB lookup table if True
@@ -444,7 +546,7 @@ class LINE_KTD2061(Kinetic_LEDs):
             raise TypeError(f"hexColorCode must be an int, got {type(hexColorCode).__name__}")
         if hexColorCode < 0x000000 or hexColorCode > 0xFFFFFF:
             raise ValueError("hexColorCode must be a valid 24-bit hex color code")
-        newColor = self._setColorOption(self._device, 1, hexColorCode, adjustColor)
+        newColor = self._setColorOption(self._device, 2061, 1, hexColorCode, adjustColor)
         
         self._color1NoScale = hexColorCode
         self._color1Scaled = None if not adjustColor else newColor
@@ -468,7 +570,7 @@ class LINE_KTD2061(Kinetic_LEDs):
             print("Warning: Brightness may not adjust as expected since color is not scaled to sRGB")
         
         colorHexCode = self._color0Scaled if self._color0Scaled is not None else self._color0NoScale
-        self._color0Scaled = self._scaleColorBrightness(self._device, 0, colorHexCode, rgbSelect, newBrightnessPercent)
+        self._color0Scaled = self._scaleColorBrightness(self._device, 2061, 0, colorHexCode, rgbSelect, newBrightnessPercent)
 
     def decrease_color1_brightness(self, rgbSelect = RGB_LED_Select.MODULE, newBrightnessPercent = 75):
         '''
@@ -488,7 +590,7 @@ class LINE_KTD2061(Kinetic_LEDs):
             print("Warning: Brightness may not adjust as expected since color is not scaled to sRGB")
 
         colorHexCode = self._color1Scaled if self._color1Scaled is not None else self._color1NoScale
-        self._color1Scaled = self._scaleColorBrightness(self._device, 1, colorHexCode, rgbSelect, newBrightnessPercent)
+        self._color1Scaled = self._scaleColorBrightness(self._device, 2061, 1, colorHexCode, rgbSelect, newBrightnessPercent)
 
 
     def increase_color0_brightness(self, rgbSelect = RGB_LED_Select.MODULE, newBrightnessPercent = 125):
@@ -512,7 +614,7 @@ class LINE_KTD2061(Kinetic_LEDs):
             print("Warning: Brightness may not adjust as expected since color is not scaled to sRGB")
         
         colorHexCode = self._color0Scaled if self._color0Scaled is not None else self._color0NoScale
-        self._color0Scaled = self._scaleColorBrightness(self._device, 0, colorHexCode, rgbSelect, newBrightnessPercent)
+        self._color0Scaled = self._scaleColorBrightness(self._device, 2061, 0, colorHexCode, rgbSelect, newBrightnessPercent)
 
     def increase_color1_brightness(self, rgbSelect = RGB_LED_Select.MODULE, newBrightnessPercent = 125):
         '''
@@ -535,14 +637,14 @@ class LINE_KTD2061(Kinetic_LEDs):
             print("Warning: Brightness may not adjust as expected since color is not scaled to sRGB")
 
         colorHexCode = self._color1Scaled if self._color1Scaled is not None else self._color1NoScale
-        self._color1Scaled = self._scaleColorBrightness(self._device, 1, colorHexCode, rgbSelect, newBrightnessPercent)
+        self._color1Scaled = self._scaleColorBrightness(self._device, 2061, 1, colorHexCode, rgbSelect, newBrightnessPercent)
 
     def set_RGB_module_color_sel(self, rgbModuleNum = KTD2061_RGBModuleSelect.RGB_MODULE_A1, 
-                                    redColorOption = 0, grnColorOption = 0, bluColorOption = 0):
+                                        redColorOption = 0, grnColorOption = 0, bluColorOption = 0):
         '''
         Controls each of the 12 RGB Modules individually.
         Each RGB LED can be set seperately between color0 and color1, allowing for a wide array of colors across the modules.
-        Refer to page 11, 19-21 of the datasheet for KTD2061 Line for more details
+        Refer to page 11, 19-21 of the datasheet for KTD2061 Series for more details
         
         :parm moduleNum: The RGB module to control, see KTD2061_RGBModuleSelect & datasheet for options, default is RGB_MODULE_A1
         :parm redColorOption: The red   RGBColorOption to output on the module, 0 or 1, default is 0
@@ -592,7 +694,7 @@ class LINE_KTD2061(Kinetic_LEDs):
         Fades off selected RGB module.
         
         :parm moduleNum: The RGB module to control, see KTD2061_RGBModuleSelect & datasheet for options, default is RGB_MODULE_A1
-        # :parm fadeRate:     see KTD2061_FadeRate for options, default is RATE_500MS
+        # :parm fadeRate:     see FadeRate for options, default is RATE_500MS
         '''
         if not isinstance(rgbModuleNum, int):
             raise TypeError(f"rgbModuleNum must be an int, got {type(rgbModuleNum).__name__}")
@@ -625,7 +727,7 @@ class LINE_KTD2061(Kinetic_LEDs):
         Fades on selected RGB module.
         
         :parm moduleNum: The RGB module to control, see KTD2061_RGBModuleSelect & datasheet for options, default is RGB_MODULE_A1
-        :parm fadeRate:     see KTD2061_FadeRate for options, default is RATE_500MS
+        :parm fadeRate:     see FadeRate for options, default is RATE_500MS
         '''
         if not isinstance(rgbModuleNum, int):
             raise TypeError(f"rgbModuleNum must be an int, got {type(rgbModuleNum).__name__}")
@@ -647,7 +749,29 @@ class LINE_KTD2061(Kinetic_LEDs):
             self._rgbModuleControlRegs[regAddr] = rgbConfigVal
             self._writeOneRegister(self._device, regAddr, rgbConfigVal)
 
-KTD2061 = lambda i2cBus: LINE_KTD2061(i2cBus, slaveAddr=0x68)
-KTD2060 = lambda i2cBus: LINE_KTD2061(i2cBus, slaveAddr=0x6B)
-KTD2059 = lambda i2cBus: LINE_KTD2061(i2cBus, slaveAddr=0x6A)
-KTD2058 = lambda i2cBus: LINE_KTD2061(i2cBus, slaveAddr=0x69)
+class SERIES_KTD2052(Kinetic_LEDs):
+    def __init__(self, i2cBus, slaveAddr = 0x74):
+        super().__init__(i2cBus)
+        self._address = slaveAddr
+        self._device = I2CDevice(self._i2cBus, slaveAddr)
+        self._rgbModuleControlRegs = {  KTD2061_RegMap.REG_ISELA12: 0x00, KTD2061_RegMap.REG_ISELA34: 0x00,
+                                        KTD2061_RegMap.REG_ISELB12: 0x00, KTD2061_RegMap.REG_ISELB34: 0x00,
+                                        KTD2061_RegMap.REG_ISELC12: 0x00, KTD2061_RegMap.REG_ISELC34: 0x00 }
+        
+        self._color0NoScale = 0x282828 # default Values in corresponding regs [0x03, 0x04, 0x05]
+        self._color1NoScale = 0x606060 # default Values in corresponding regs [0x06, 0x07, 0x08]
+        self._color0Scaled = None
+        self._color1Scaled = None
+        self._configByte = 0
+
+
+
+
+
+
+
+
+KTD2061 = lambda i2cBus: SERIES_KTD2061(i2cBus, slaveAddr=0x68)
+KTD2060 = lambda i2cBus: SERIES_KTD2061(i2cBus, slaveAddr=0x6B)
+KTD2059 = lambda i2cBus: SERIES_KTD2061(i2cBus, slaveAddr=0x6A)
+KTD2058 = lambda i2cBus: SERIES_KTD2061(i2cBus, slaveAddr=0x69)

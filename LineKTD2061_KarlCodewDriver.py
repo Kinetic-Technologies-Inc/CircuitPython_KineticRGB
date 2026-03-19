@@ -1,6 +1,6 @@
 '''
 #################################################
-# README ################################
+# README ########################################
 #################################################
 
 # KTD2061 Line Demo Software for QtPy RP2040 CircuitPython
@@ -11,7 +11,7 @@
 # It is fully adapted for the Kinetic_LED.py Circuit Driver
 # Refer to Kinetic_LED.py for all definitions for KineticRGB.<FunctionName>
 # Additionally, Kinetic_LED.py handles all input validation for function inputs
-# For quick modifications, search up "##" 
+# For quick modifications, search up "##"
 #   All important lines to be changed are marked with said symbol
 '''
 
@@ -28,9 +28,9 @@ from Kinetic_LED import KTD2061 # i2c addr 0x68
 # from Kinetic_LED import KTD2058 # i2c addr 0x69
 
 _i2cBus = busio.I2C(board.SCL1,board.SDA1,frequency=100000)    # Circuit Python only
-KineticRGB = KTD2061(_i2cBus)                                 ## Change this line depending on Product ##  
-selectionRegQty_all = len(KineticRGB._rgbModuleControlRegs)
-selectionRegQty_half = selectionRegQty_all // 2
+KineticRGB = KTD2061(_i2cBus)                                 ## Change this line depending on Product ##
+rgbModulesNum_all = 12                                        ## Change this to the number of RGB Modules ##
+rgbModulesNum_half = rgbModulesNum_all // 2
 
 
 '''
@@ -42,24 +42,27 @@ selectionRegQty_half = selectionRegQty_all // 2
 #   The below three functions have 2 versions. 
 #       Either change only enable mode & fade rate or customize everything.
 #       Suggested to use the enable version only, and run full custom mode once.
+# :parm fadeRate: value from 0 - 7. Can refer to FadeRate in Kinetic_LED.py
 '''
-def global_RGB_Module_On_Normal(fadeRate):
+def global_RGB_module_on_normal(fadeRate):
     KineticRGB.control_all_rgb_modules(KTD2061_EnableMode.MODE_DAY, fadeRate)
-    # KineticRGB.control_all_modes(KTD2061_EnableMode.MODE_DAY, 1, KTD2061_CoolExtend.DEGREES_105C, fadeRate)
+    # KineticRGB.control_all_modes(KTD2061_EnableMode.MODE_DAY, 1, CoolExtend_Temp.DEGREES_105C, fadeRate)
 
-def global_RGB_Module_On_Night(fadeRate):
+def global_RGB_module_on_night(fadeRate):
     KineticRGB.control_all_rgb_modules(KTD2061_EnableMode.MODE_NIGHT, fadeRate)
-    # KineticRGB.control_all_modes(KTD2061_EnableMode.MODE_DAY, 1, KTD2061_CoolExtend.DEGREES_105C, fadeRate)
+    # KineticRGB.control_all_modes(KTD2061_EnableMode.MODE_DAY, 1, CoolExtend_Temp.DEGREES_105C, fadeRate)
 
-def global_RGB_Module_Off(fadeRate):
+def global_RGB_module_off(fadeRate):
     KineticRGB.control_all_rgb_modules(KTD2061_EnableMode.MODE_GLOBAL_OFF, fadeRate)
-    # KineticRGB.control_all_modes(KTD2061_EnableMode.MODE_GLOBAL_OFF, 1, KTD2061_CoolExtend.DEGREES_105C, fadeRate)
+    # KineticRGB.control_all_modes(KTD2061_EnableMode.MODE_GLOBAL_OFF, 1, CoolExtend_Temp.DEGREES_105C, fadeRate)
 
 '''
 # Color Palette Setting Registers Core Functions
 #   The adjust variable determins if sRGB is used
 #     sReg scales the non-linear adjustments based on the color that
 #       the human eye sees
+# :parm r0/1, g0/1, b0/1: RGB hex values
+# :parm adjust: Determines if sReg scaling is used
 '''
 def set_color0(r0, g0, b0, adjust = True):
     color0 = (r0 << 16) | (g0 << 8) | b0
@@ -83,7 +86,19 @@ def set_random_palette():
 # RGB Color Selection Registers Core Functions
 #   The KTD2061 Line has 6 selection Regs that control 2 RGB modules each
 #       The below functions handles the abstraction to handle them individually or all at once
+# :parm moduleSel: 1 to 13, with 13 being ALL modules (Refer to KTD2061_RGBModuleSelect)
+# :parm rColorSel, gColorSel, bColorSel: 0 or 1, deciding whether color0 or color1 is used
+# :parm on: True/False, Determines if RGB Module is turned on. 
 '''
+def set_module_full_config(moduleSel, on, rColorSel, gColorSel, bColorSel):
+    KineticRGB.set_RGB_module_color_sel(moduleSel, rColorSel, gColorSel, bColorSel)
+    if on: KineticRGB.set_RGB_module_to_on(moduleSel)
+    else: KineticRGB.set_RGB_module_to_off(moduleSel)
+
+def set_module_color_config (moduleSel, rColorSel, gColorSel, bColorSel):
+    KineticRGB.set_RGB_module_color_sel(moduleSel, rColorSel, gColorSel, bColorSel)
+    
+# Common Usage Functions 
 def set_all_modules_to_color0():
     KineticRGB.set_RGB_module_colors(KTD2061_RGBModuleSelect.RGB_MODULE_ALL, 0, 0, 0)
 
@@ -93,50 +108,52 @@ def set_all_modules_to_color1():
 def set_all_modules_to_off():
     KineticRGB.set_RGB_module_to_off(KTD2061_RGBModuleSelect.RGB_MODULE_ALL)
 
-def set_module_full_config(moduleSel, r0, g0, b0, on = True):
-    KineticRGB.set_RGB_module_color_sel(moduleSel, r0, g0, b0)
-    if on: KineticRGB.set_RGB_module_to_on(moduleSel)
-    else: KineticRGB.set_RGB_module_to_off(moduleSel)
+def set_module_to_color0(moduleSel):
+    KineticRGB.set_RGB_module_colors(moduleSel, 0, 0, 0)
 
-def set_two_modules_config(regOffset, modules_config, delay):
-    moduleSel = (2 * regOffset) + KTD2061_RGBModuleSelect.RGB_MODULE_A1
+def set_module_to_color1(moduleSel):
+    KineticRGB.set_RGB_module_colors(moduleSel, 1, 1, 1)
 
-    # the enable bit is set by the driver function
-    r0ColorOptionSel = (modules_config >> 6) & 0x01
-    g0ColorOptionSel = (modules_config >> 5) & 0x01
-    b0ColorOptionSel = (modules_config >> 4) & 0x01
-    KineticRGB.set_RGB_module_colors(moduleSel, 
-                                        r0ColorOptionSel, g0ColorOptionSel, b0ColorOptionSel)
-    
-    r1ColorOptionSel = (modules_config >> 2) & 0x01
-    g1ColorOptionSel = (modules_config >> 1) & 0x01
-    b1ColorOptionSel = (modules_config >> 0) & 0x01
-    KineticRGB.set_RGB_module_colors(moduleSel + 1, 
-                                        r1ColorOptionSel, g1ColorOptionSel, b1ColorOptionSel)
-    time.sleep(delay)
-    
-def set_two_modules_to_off(regOffset, delay):
-    moduleSel = (2 * regOffset) + KTD2061_RGBModuleSelect.RGB_MODULE_A1
+def set_module_to_off(moduleSel):
     KineticRGB.set_RGB_module_to_off(moduleSel)
-    KineticRGB.set_RGB_module_to_off(moduleSel + 1)
-    time.sleep(delay)
-    
-def set_two_modules_then_reset(regOffset, modules_config, delay):
-    set_two_modules_config(regOffset, modules_config, delay)
-    
-    # turn off then reset to color 0
-    set_two_modules_to_off(regOffset, 0)
-    set_two_modules_config(regOffset, 0x00, delay)
 
-# Just assume it turns them all on.
-def set_all_modules_color_configs(isela12, isela34, iselb12, iselb34, iselc12, iselc34, delay):
-    set_two_modules_config(0, isela12, 0)
-    set_two_modules_config(1, isela34, 0)
-    set_two_modules_config(2, iselb12, 0)
-    set_two_modules_config(3, iselb34, 0)
-    set_two_modules_config(4, iselc12, 0)
-    set_two_modules_config(5, iselc34, 0)
-    time.sleep(delay)
+
+def set_module_to_on(moduleSel):
+    KineticRGB.set_RGB_module_to_on(moduleSel)
+
+# These functions control two at once, since the 6 selection Regs (0x09 - 0x0E) control pairs
+def set_two_modules_config(module1Num, module1_config, module2Num, module2_config):
+    mod1On = (module1_config >> 3) & 0x01
+    mod1RColorOptionSel = (module1_config >> 2) & 0x01
+    mod1GColorOptionSel = (module1_config >> 1) & 0x01
+    mod1BColorOptionSel = (module1_config >> 0) & 0x01
+    set_module_full_config(module1Num, mod1On, mod1RColorOptionSel, mod1GColorOptionSel, mod1BColorOptionSel)
+    
+    mod2On = (module2_config >> 3) & 0x01
+    mod2RColorOptionSel = (module2_config >> 2) & 0x01
+    mod2GColorOptionSel = (module2_config >> 1) & 0x01
+    mod2BColorOptionSel = (module2_config >> 0) & 0x01
+    set_module_full_config(module2Num, mod2On, mod2RColorOptionSel, mod2GColorOptionSel, mod2BColorOptionSel)
+
+# Uses above functions
+def set_module_to_off_and_clear(moduleSel):
+    set_module_to_off(moduleSel)
+    set_module_to_color0(moduleSel)
+
+def set_all_modules_custom( modA1_config, modA2_config, modA3_config, modA4_config, modB1_config, modB2_config,
+                            modB3_config, modB4_config, modC1_config, modC2_config, modC3_config, modC4_config):
+    
+    configurations = [  modA1_config, modA2_config, modA3_config, modA4_config, modB1_config, modB2_config,
+                        modB3_config, modB4_config, modC1_config, modC2_config, modC3_config, modC4_config]
+    modNum = 1
+    for modConfig in configurations:
+        modOn   = (modConfig >> 3) & 0x01
+        rOption = (modConfig >> 2) & 0x01
+        gOption = (modConfig >> 1) & 0x01
+        bOption = (modConfig >> 0) & 0x01
+        
+        set_module_full_config(modNum, modOn, rOption, gOption, bOption)
+        modNum += 1
 
 
 
@@ -145,18 +162,18 @@ def set_all_modules_color_configs(isela12, isela34, iselb12, iselb34, iselc12, i
 # Library Functions #############################
 #################################################
 '''
-# Utility Library Functions
+'''# Utility Library Functions'''
 def chip_setup_and_status_check():
     KineticRGB.control_reset_device_to_defaults()
-    #  Defaults:    enableMode = KTD2061_EnableMode.MODE_DAY, 
-    #               brightExtend = 1, 
-    #               coolExtend   = KTD2061_CoolExtend.DEGREES_105C, 
-    #               fadeRate     = KTD2061_FadeRate.RATE_500MS,):
+    #  Defaults:    enableMode = KTD2061_EnableMode.MODE_DAY,
+    #               brightExtend = 1,
+    #               coolExtend   = CoolExtend_Temp.DEGREES_105C,
+    #               fadeRate     = FadeRate.RATE_500MS,):
     KineticRGB.control_all_modes()
     time.sleep(1)
     set_color0(0x01, 0x01, 0x01, False) # all dark white to detect open-LED with BE_STAT bit
     set_all_modules_to_color0()
-    global_RGB_Module_On_Normal(KTD2061_FadeRate.RATE_125MS)
+    global_RGB_module_on_normal(FadeRate.RATE_125MS)
     time.sleep(1)
     idReg, monitorReg = KineticRGB.check_device_status()
     print("")
@@ -166,67 +183,81 @@ def chip_setup_and_status_check():
     print("     <11 = mass production; 0000 = good, 1xxx = SC, x1xx = BE, xx1x = CE, xxx1 = UV/OT>")
     print("         SC = 1 and BE = 1 indicate short-circuit and open-LED faults.")
     print("")
-    global_RGB_Module_On_Normal(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_on_normal(FadeRate.RATE_4000MS)
     set_color0(0xFF, 0xFF, 0xFF)   # all bright white for visual confirmation
     time.sleep(5)
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_125MS)
+    global_RGB_module_off(FadeRate.RATE_125MS)
 
-def util_ghost_test(fade, delay):
+def util_ghost_test(fadeRate, delay):
     # Ghosting Test Library Function
     # Checks if any LEDs have more ghosting than acceptable.
     # Steps almost blue from RGB to RGB, one at a time.
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     set_color0(0x00, 0x00, 0x00)  # color0 = black (off)
     set_color1(0x00, 0x3F, 0xFF)  # color1 = blue (slightly pastel)
     set_all_modules_to_off()
-    global_RGB_Module_On_Normal(fade)
-    for i in range(selectionRegQty_all):
-        set_two_modules_config(i, 0xF0, delay)
-        set_two_modules_then_reset(i, 0x0F, delay)
+    global_RGB_module_on_normal(fadeRate)
+    
+    # Loop through each module and show color1 option before turning off
+    for rgbModule in range(1, rgbModulesNum_all + 1):
+        set_module_full_config(rgbModule, True, 1, 1, 1)
+        time.sleep(delay)
+        set_module_to_off(rgbModule)
+        time.sleep(delay)
+    
+    # Change color1 before doing it again
     set_color1(0x00, 0xFF, 0x3F)  # color1 = green (slightly pastel)
-    for i in range(selectionRegQty_all):
-        set_two_modules_config(i, 0xF0, delay)
-        set_two_modules_then_reset(i, 0x0F, delay)
-    global_RGB_Module_Off(fade)
+    for rgbModule in range(1, rgbModulesNum_all + 1):
+        set_module_full_config(rgbModule, True, 1, 1, 1)
+        time.sleep(delay)
+        set_module_to_off(rgbModule)
+        time.sleep(delay)
+    
+    global_RGB_module_off(fadeRate)
 
-def util_color_palette(fade, delay):
+def util_color_palette(fadeRate, delay):
     # Color Palette Library Function
     # Displays color0 on A1-3, color1 on C2-4, and rest of palette on A4-C1
     # Adjust color 0 and color 1 to see different palettes
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
-    set_color0(63, 63, 63)  # color0 = super dim white, adjust for other palettes
-    set_color1(255, 255, 255)  # color1 = white, adjust for other palettes
-    set_all_modules_color_configs(0x88, 0x89, 0xAB, 0xCD, 0xEF, 0xFF, 0)
-    global_RGB_Module_On_Normal(fade)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
+    set_color0(0x3F, 0x3F, 0x3F)  # color0 = super dim white, adjust for other palettes
+    set_color1(0xFF, 0xFF, 0xFF)  # color1 = white, adjust for other palettes
+    
+    # config[3] = Enable, config[2] = rOption, config[1] = gOption, config[0] = bOption
+    set_all_modules_custom( 0b1000, 0b1000, 0b1000, 0b1001, # A1-A4 Config
+                            0b1010, 0b1011, 0b1100, 0b1101, # B1-B4 Config
+                            0b1110, 0b1111, 0b1111, 0b1111) # C1-C4 Config
+    
+    # now show the colors we set
+    global_RGB_module_on_normal(fadeRate)
     time.sleep(delay)
 
-# Breathing Library Functions
-
+'''# Breathing Library Functions'''
 def breathe(cycles, fadeOn, timeOn, fadeOff, timeOff):
     # Breathe Library Function
     # Uses global_on and global_off for simplest form of breathing
     # Breathes any combination of color pre-settings and pre-selections
-    for i in range(cycles):
-        global_RGB_Module_On_Normal(fadeOn)
+    for _ in range(cycles):
+        global_RGB_module_on_normal(fadeOn)
         time.sleep(timeOn)
-        global_RGB_Module_Off(fadeOff)
+        global_RGB_module_off(fadeOff)
         time.sleep(timeOff)
 
 def breathe_2colors(cycles, fadeUp, timeUp, fadeDn, timeDn):
     # Breathe Two Colors Library Function
     # Breathes cycling between pre-set color0 and pre-set color1
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
-    for i in range(cycles):
+    global_RGB_module_off(FadeRate.RATE_4000MS)
+    for _ in range(cycles):
         set_all_modules_to_color0()
-        global_RGB_Module_On_Normal(fadeUp)
+        global_RGB_module_on_normal(fadeUp)
         time.sleep(timeUp)
-        global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+        global_RGB_module_off(FadeRate.RATE_4000MS)
         set_all_modules_to_color1()
-        global_RGB_Module_On_Normal(fadeDn)
+        global_RGB_module_on_normal(fadeDn)
         time.sleep(timeDn)
-        global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+        global_RGB_module_off(FadeRate.RATE_4000MS)
 
-def breathe_logscale(cycles, fade, r, g, b):
+def breathe_logscale(cycles, fade, rHex, gHex, bHex):
     # Breathe Log-Scale Library Function
     # The fade rate sets the on/off timing automatically.
     # There are 16 steps to ramp up; the sRGB lists & fade engines smooth it out.
@@ -235,249 +266,355 @@ def breathe_logscale(cycles, fade, r, g, b):
     # zero simultaneously, so first ramp down to 1/16th in 4.5 fade time-constants.  Then ramp
     # down to zero in 1 additional fade time-constant.  This synchronizes the landing at zero current.
 
-    # Corresponding fade delay to KTD2061_FadeRate Class
+    # Corresponding fade delay to FadeRate Class
     fade_list = [0.031, 0.063, 0.125, 0.25, 0.5, 1.0, 2.0, 4.0]
     
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
-    set_color0(0, 0, 0)  # color0 = black (off)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
+    set_color0(0, 0, 0)                     # color0 = black (off)
     set_all_modules_to_color0()
-    delay = 0.25 * fade_list[fade]  # adjust delay as 0.25x fade-rate time-constant
-    for i in range(cycles):
-        global_RGB_Module_On_Normal(fade)
-        for j in range(1, 17, 1):   # 16 steps fading up
-            r0 = round(r*j/16)
-            g0 = round(g*j/16)
-            b0 = round(b*j/16)
+    stepDelay = 0.25 * fade_list[fade]      # adjust delay as 0.25x fade-rate time-constant
+    for _ in range(cycles):
+        global_RGB_module_on_normal(fade)
+        for step in range(1, 17):           # 16 steps fading up
+            r0 = round(rHex * (step/16))
+            g0 = round(gHex * (step/16))
+            b0 = round(bHex * (step/16))
             set_color0(r0, g0, b0)
-            time.sleep(delay)
+            time.sleep(stepDelay)
         time.sleep(fade_list[fade])
-        # r0 = round(r/16)                  # for multiple chips
-        # g0 = round(g/16)                  # for multiple chips
-        # b0 = round(b/16)                  # for multiple chips
-        # set_color0(r0, g0, b0)            # for multiple chips
-        # time.sleep(4.5*fade_list[fade])   # for multiple chips
-        set_color0(0, 0, 0)
-        time.sleep(5*fade_list[fade])       # for one chip
-        # time.sleep(1*fade_list[fade])     # for multiple chips
+        set_color0(0x00, 0x00, 0x00)        # Reset color 0                
+        time.sleep(5*fade_list[fade])
 
-# Chasing Library Functions
+'''# Chasing Library Functions'''
+def chase_up(cycles, fade, delay, startModuleNum, stopModuleNum):
+    global_RGB_module_on_normal(fade)
+    for _ in range(cycles):
+        for rgbModule in range(startModuleNum, stopModuleNum, 2):
+            set_two_modules_config(rgbModule, 0b1000, rgbModule + 1, 0b0000)
+            time.sleep(delay)
+            set_module_color_config(rgbModule, 1, 1, 1)
+            set_module_to_on(rgbModule + 1)
+            time.sleep(delay)
+            set_module_color_config(rgbModule + 1, 1, 1, 1)
+
+def chase_down(cycles, fade, delay, startModuleNum, stopModuleNum):
+    global_RGB_module_on_normal(fade)
+    for _ in range(cycles):
+        for rgbModule in range(startModuleNum, stopModuleNum, -2):
+            set_two_modules_config(rgbModule, 0b1000, rgbModule - 1, 0b0000)
+            time.sleep(delay)
+            set_module_color_config(rgbModule, 1, 1, 1)
+            set_module_to_on(rgbModule - 1)
+            time.sleep(delay)
+            set_module_color_config(rgbModule - 1, 1, 1, 1)
 
 def chase_1up(cycles, fade, delay):
     # Chase One Up Library Function
     # 1xRGB chases in upward direction of registers
     # Color0 is chasing foreground; color1 is background
-    global_RGB_Module_On_Normal(fade)
-    for i in range(cycles):
-        for j in range(selectionRegQty_all):
-            set_two_modules_config(j, 0x80, delay)
-            set_two_modules_config(j, 0xF8, delay)
-            set_two_modules_config(j, 0xFF, 0)
+    chase_up(cycles, fade, delay, 1, rgbModulesNum_all + 1)
 
 def chase_1down(cycles, fade, delay):
     # Chase One Down Library Function
     # 1xRGB chases in downward direction of registers
     # Color0 is chasing foreground; color1 is background
-    global_RGB_Module_On_Normal(fade)
-    for i in range(cycles):
-        for j in range(selectionRegQty_all - 1, -1, -1):
-            set_two_modules_config(j, 0x08, delay)
-            set_two_modules_config(j, 0x8F, delay)
-            set_two_modules_config(j, 0xFF, 0)
+    chase_down(cycles, fade, delay, rgbModulesNum_all, 0)
 
 def chase_1to2up(fade, delay):
     # Chase One to Two Up Library Function
     # 1xRGB chases in upward direction of registers to halfway
     # Color0 is chasing foreground; color1 is background
-    global_RGB_Module_On_Normal(fade)
-    for j in range(selectionRegQty_half):
-        set_two_modules_config(j, 0x80, delay)
-        set_two_modules_config(j, 0xF8, delay)
-        set_two_modules_config(j, 0xFF, 0)
+    chase_up(1, fade, delay, 1, rgbModulesNum_half + 1)
 
 def chase_1to2down(fade, delay):
     # Chase One to Two Down Library Function
     # 1xRGB chases in downward direction of registers to halfway
     # Color0 is chasing foreground; color1 is background
-    global_RGB_Module_On_Normal(fade)
-    for j in range(selectionRegQty_all - 1, selectionRegQty_half - 1, -1):
-        set_two_modules_config(j, 0x08, delay)
-        set_two_modules_config(j, 0x8F, delay)
-        set_two_modules_config(j, 0xFF, 0)
+    chase_down(1, fade, delay, rgbModulesNum_all, rgbModulesNum_half - 1)
 
 def chase_2to1up(fade, delay):
     # Chase Two to One Up Library Function
     # 1xRGB chases in upward direction of registers from halfway to top
     # Color0 is chasing foreground; color1 is background
-    global_RGB_Module_On_Normal(fade)
-    for j in range(selectionRegQty_half, selectionRegQty_all, 1):
-        set_two_modules_config(j, 0x80, delay)
-        set_two_modules_config(j, 0xF8, delay)
-        set_two_modules_config(j, 0xFF, 0)
+    chase_up(1, fade, delay, rgbModulesNum_half, rgbModulesNum_all + 1)
 
 def chase_2to1down(fade, delay):
     # Chase One to Two Down Library Function
     # 1xRGB chases in downward direction of registers to halfway to bottom
     # Color0 is chasing foreground; color1 is background
-    global_RGB_Module_On_Normal(fade)
-    for j in range(selectionRegQty_half - 1, -1, -1):
-        set_two_modules_config(j, 0x08, delay)
-        set_two_modules_config(j, 0x8F, delay)
-        set_two_modules_config(j, 0xFF, 0)
+    chase_down(1, fade, delay, rgbModulesNum_half, 0)
 
 def chase_2up(cycles, fade, delay):
     # Chase Two Up Library Function
     # 2xRGBs chase at 180 degrees in upward direction of registers
     # Color0 is chasing foreground; color1 is background
-    global_RGB_Module_On_Normal(fade)
-    for i in range(cycles * 2):
-        for j in range(selectionRegQty_half):
-            k = j + selectionRegQty_half
-            set_two_modules_config(j, 0x80, 0)
-            set_two_modules_config(k, 0x80, delay)
-            set_two_modules_config(j, 0xF8, 0)
-            set_two_modules_config(k, 0xF8, delay)
-            set_two_modules_config(j, 0xFF, 0)
-            set_two_modules_config(k, 0xFF, 0)
+    chase_up(cycles * 2, fade, delay, 1, )
+    global_RGB_module_on_normal(fade)
+    for _ in range(cycles * 2):
+        for bottomHalfModuleNum in range(1, rgbModulesNum_half + 1, 2):
+            topHalfModuleNum = bottomHalfModuleNum + rgbModulesNum_half
+            
+            set_two_modules_config( bottomHalfModuleNum,     0b1000, 
+                                    bottomHalfModuleNum + 1, 0b0000)
+            set_two_modules_config( topHalfModuleNum,     0b1000, 
+                                    topHalfModuleNum + 1, 0b0000)
+            time.sleep(delay)
+            
+            set_module_color_config(bottomHalfModuleNum, 1, 1, 1)
+            set_module_to_on(bottomHalfModuleNum + 1)
+            set_module_color_config(topHalfModuleNum, 1, 1, 1)
+            set_module_to_on(topHalfModuleNum + 1)
+            time.sleep(delay)
+            
+            set_module_color_config(bottomHalfModuleNum + 1, 1, 1, 1)
+            set_module_color_config(topHalfModuleNum + 1, 1, 1, 1)
 
 def chase_2down(cycles, fade, delay):
     # Chase Two Down Library Function
     # 2xRGBs chase at 180 degrees in downward direction of registers
     # Color0 is chasing foreground; color1 is background
-    global_RGB_Module_On_Normal(fade)
-    for i in range(cycles * 2):
-        for j in range(selectionRegQty_half - 1, -1, -1):
-            k = j + selectionRegQty_half
-            set_two_modules_config(j, 0x08, 0)
-            set_two_modules_config(k, 0x08, delay)
-            set_two_modules_config(j, 0x8F, 0)
-            set_two_modules_config(k, 0x8F, delay)
-            set_two_modules_config(j, 0xFF, 0)
-            set_two_modules_config(k, 0xFF, 0)
+    global_RGB_module_on_normal(fade)
+    for _ in range(cycles * 2):
+        for bottomHalfModuleNum in range(rgbModulesNum_half, 0, -2):
+            topHalfModuleNum = bottomHalfModuleNum + rgbModulesNum_half
+            
+            set_two_modules_config( bottomHalfModuleNum,     0b1000, 
+                                    bottomHalfModuleNum - 1, 0b0000)
+            set_two_modules_config( topHalfModuleNum,     0b1000, 
+                                    topHalfModuleNum - 1, 0b0000)
+            time.sleep(delay)
+
+            set_module_color_config(bottomHalfModuleNum, 1, 1, 1)
+            set_module_to_on(bottomHalfModuleNum - 1)
+            set_module_color_config(topHalfModuleNum, 1, 1, 1)
+            set_module_to_on(topHalfModuleNum - 1)
+            time.sleep(delay)
+            
+            set_module_color_config(bottomHalfModuleNum - 1, 1, 1, 1)
+            set_module_color_config(topHalfModuleNum - 1, 1, 1, 1)
 
 def chase_2colors_up(cycles, fade, delay):
     # Chase Two Colors Up Library Function
     # 2xRGBs chase at 180 degrees in upward direction of registers
     # Color0 for RGB that starts at 0 degrees; color1 for RGB that starts at 180 degrees
     # Background color is off (black)
-    global_RGB_Module_On_Normal(fade)
-    for i in range(cycles):
-        for j in range(selectionRegQty_half):
-            k = j + selectionRegQty_half
-            set_two_modules_config(j, 0x80, 0)
-            set_two_modules_config(k, 0xF0, delay)
-            set_two_modules_config(j, 0x08, 0)
-            set_two_modules_config(k, 0x0F, delay)
-            set_two_modules_config(j, 0x00, 0)
-            set_two_modules_config(k, 0x00, 0)
-        for j in range(selectionRegQty_half):
-            k = j + selectionRegQty_half
-            set_two_modules_config(j, 0xF0, 0)
-            set_two_modules_config(k, 0x80, delay)
-            set_two_modules_config(j, 0x0F, 0)
-            set_two_modules_config(k, 0x08, delay)
-            set_two_modules_config(j, 0x00, 0)
-            set_two_modules_config(k, 0x00, 0)
+    global_RGB_module_on_normal(fade)
+    for _ in range(cycles):
+        for bottomHalfModuleNum in range(1, rgbModulesNum_half + 1, 2):
+            topHalfModuleNum = bottomHalfModuleNum + rgbModulesNum_half
+            
+            set_two_modules_config( bottomHalfModuleNum,     0b1000, 
+                                    bottomHalfModuleNum + 1, 0b0000)
+            set_two_modules_config( topHalfModuleNum,     0b1111, 
+                                    topHalfModuleNum + 1, 0b0111)
+            time.sleep(delay)
+            
+            set_module_to_off(bottomHalfModuleNum)
+            set_module_to_off(topHalfModuleNum)
+            set_module_to_on(bottomHalfModuleNum + 1)
+            set_module_to_on(topHalfModuleNum + 1)
+            time.sleep(delay)
+            
+            set_module_to_off(bottomHalfModuleNum + 1)
+            set_module_to_off(topHalfModuleNum + 1)
+        
+        # Reverse the pattern so it goes the other direction
+        for bottomHalfModuleNum in range(1, rgbModulesNum_half + 1, 2):
+            topHalfModuleNum = bottomHalfModuleNum + rgbModulesNum_half
+            
+            set_two_modules_config( bottomHalfModuleNum,     0b1111, 
+                                    bottomHalfModuleNum + 1, 0b0111)
+            set_two_modules_config( topHalfModuleNum,     0b1000, 
+                                    topHalfModuleNum + 1, 0b0000)
+            time.sleep(delay)
+            
+            set_module_to_off(bottomHalfModuleNum)
+            set_module_to_off(topHalfModuleNum)
+            set_module_to_on(bottomHalfModuleNum + 1)
+            set_module_to_on(topHalfModuleNum + 1)
+            time.sleep(delay)
+            
+            set_module_to_off(bottomHalfModuleNum + 1)
+            set_module_to_off(topHalfModuleNum + 1)
 
 def chase_2colors_down(cycles, fade, delay):
     # Chase Two Colors Down Library Function
     # 2xRGBs chase at 180 degrees in downward direction of registers
     # Color0 for RGB that starts at 360 degrees; color1 for RGB that starts at 180 degrees
     # Background color is off (black)
-    global_RGB_Module_On_Normal(fade)
-    for i in range(cycles):
-        for j in range(selectionRegQty_half - 1, -1, -1):
-            k = j + selectionRegQty_half
-            set_two_modules_config(j, 0x0F, 0)
-            set_two_modules_config(k, 0x08, delay)
-            set_two_modules_config(j, 0xF0, 0)
-            set_two_modules_config(k, 0x80, delay)
-            set_two_modules_config(j, 0x00, 0)
-            set_two_modules_config(k, 0x00, 0)
-        for j in range(selectionRegQty_half - 1, -1, -1):
-            k = j + selectionRegQty_half
-            set_two_modules_config(j, 0x08, 0)
-            set_two_modules_config(k, 0x0F, delay)
-            set_two_modules_config(j, 0x80, 0)
-            set_two_modules_config(k, 0xF0, delay)
-            set_two_modules_config(j, 0x00, 0)
-            set_two_modules_config(k, 0x00, 0)
+    global_RGB_module_on_normal(fade)
+    for _ in range(cycles):
+        for bottomHalfModuleNum in range(rgbModulesNum_half, 0, -2):
+            topHalfModuleNum = bottomHalfModuleNum + rgbModulesNum_half
+            
+            set_two_modules_config( bottomHalfModuleNum,     0b1111, 
+                                    bottomHalfModuleNum - 1, 0b0111)
+            set_two_modules_config( topHalfModuleNum,     0b1000, 
+                                    topHalfModuleNum - 1, 0b0000)
+            time.sleep(delay)
+
+            set_module_to_off(bottomHalfModuleNum)
+            set_module_to_off(topHalfModuleNum)
+            set_module_to_on(bottomHalfModuleNum - 1)
+            set_module_to_on(topHalfModuleNum - 1)
+            time.sleep(delay)
+            
+            set_module_to_off(bottomHalfModuleNum - 1)
+            set_module_to_off(topHalfModuleNum - 1)
+        
+        # Reverse the pattern so it goes the other direction
+        for bottomHalfModuleNum in range(rgbModulesNum_half, 0, -2):
+            topHalfModuleNum = bottomHalfModuleNum + rgbModulesNum_half
+            
+            set_two_modules_config( bottomHalfModuleNum,     0b1000, 
+                                    bottomHalfModuleNum - 1, 0b0000)
+            set_two_modules_config( topHalfModuleNum,     0b1111, 
+                                    topHalfModuleNum - 1, 0b0111)
+            time.sleep(delay)
+
+            set_module_to_off(bottomHalfModuleNum)
+            set_module_to_off(topHalfModuleNum)
+            set_module_to_on(bottomHalfModuleNum - 1)
+            set_module_to_on(topHalfModuleNum - 1)
+            time.sleep(delay)
+            
+            set_module_to_off(bottomHalfModuleNum - 1)
+            set_module_to_off(topHalfModuleNum - 1)
 
 def chase_2in(cycles, fade, delay):
     # Chase Two In Library Function
     # 2xRGBs chase from ends of registers inwards to middle of registers
     # Color0 is chasing foreground; color1 is background
-    global_RGB_Module_On_Normal(fade)
-    for i in range(cycles):
-        for j in range(selectionRegQty_half):
-            k = selectionRegQty_all - 1 - j
-            set_two_modules_config(j, 0x80, 0)
-            set_two_modules_config(k, 0x08, delay)
-            set_two_modules_config(j, 0xF8, 0)
-            set_two_modules_config(k, 0x8F, delay)
-            set_two_modules_config(j, 0xFF, 0)
-            set_two_modules_config(k, 0xFF, 0)
+    global_RGB_module_on_normal(fade)
+    for _ in range(cycles):
+        for bottomHalfModuleNum in range(1, rgbModulesNum_half + 1, 2):
+            # sets the top half module pair 
+            ## (bottom: 1, top: 11), (bottom: 3, top: 9), etc
+            topHalfDownModuleNum = rgbModulesNum_all - bottomHalfModuleNum
+            
+            set_two_modules_config( bottomHalfModuleNum,     0b1000, 
+                                    bottomHalfModuleNum + 1, 0b0000)
+            set_two_modules_config( topHalfDownModuleNum,     0b0000, 
+                                    topHalfDownModuleNum + 1, 0b1000)
+            time.sleep(delay)
+            
+            set_module_color_config(bottomHalfModuleNum, 1, 1, 1)
+            set_module_to_on(bottomHalfModuleNum + 1)
+            set_module_to_on(topHalfDownModuleNum)
+            set_module_color_config(topHalfDownModuleNum + 1, 1, 1, 1)
+            time.sleep(delay)
+
+            set_module_color_config(bottomHalfModuleNum + 1, 1, 1, 1)
+            set_module_color_config(topHalfDownModuleNum, 1, 1, 1)
 
 def chase_2out(cycles, fade, delay):
     # Chase Two Out Library Function
     # 2xRGBs chase from middle of registers outwards to ends of registers
     # Color0 is chasing foreground; color1 is background
-    global_RGB_Module_On_Normal(fade)
-    for i in range(cycles):
-        for j in range(selectionRegQty_half - 1, -1, -1):
-            k = selectionRegQty_all - 1 - j
-            set_two_modules_config(j, 0x08, 0)
-            set_two_modules_config(k, 0x80, delay)
-            set_two_modules_config(j, 0x8F, 0)
-            set_two_modules_config(k, 0xF8, delay)
-            set_two_modules_config(j, 0xFF, 0)
-            set_two_modules_config(k, 0xFF, 0)
+    global_RGB_module_on_normal(fade)
+    for _ in range(cycles):
+        for bottomHalfDownModuleNum in range(rgbModulesNum_half, 0, -2):
+            topHalfModuleNum = (rgbModulesNum_all - bottomHalfDownModuleNum) + 1
+            
+            set_two_modules_config( bottomHalfDownModuleNum,     0b1000, 
+                                    bottomHalfDownModuleNum - 1, 0b0000)
+            set_two_modules_config( topHalfModuleNum,     0b1000, 
+                                    topHalfModuleNum + 1, 0b0000)
+            time.sleep(delay)
 
+            set_module_color_config(bottomHalfDownModuleNum, 1, 1, 1)
+            set_module_to_on(bottomHalfDownModuleNum - 1)
+            set_module_color_config(topHalfModuleNum, 1, 1, 1)
+            set_module_to_on(topHalfModuleNum + 1)
+            time.sleep(delay)
+
+            set_module_color_config(bottomHalfDownModuleNum - 1, 1, 1, 1)
+            set_module_color_config(topHalfModuleNum + 1, 1, 1, 1)
+
+'''
 # Flowing Library Functions
 # No "cycles" because they would just write same color on top of themself
-
-def flow_up(fade, delay, color):
+'''
+def flow_up(fade, delay, colorOption):
     # Flow Up Library Function
     # Matrix water flow in upward direction of registers
     # Choose color=0 (color0) or color=1 (color1) as flowing foreground
-    global_RGB_Module_On_Normal(fade)
-    if color == 0:  # if color=0,...
-        for i in range(selectionRegQty_all):
-            set_two_modules_config(i, 0x8F, delay)
-            set_two_modules_config(i, 0x88, delay)
-    elif color == 1:  # if color=1,...
-        for i in range(selectionRegQty_all):
-            set_two_modules_config(i, 0xF8, delay)
-            set_two_modules_config(i, 0xFF, delay)
+    global_RGB_module_on_normal(fade)
+    if colorOption == 0:
+        waterConfig = 0b1111
+        foregroundFlowConfig = 0b1000
+    elif colorOption == 1:
+        waterConfig = 0b1000
+        foregroundFlowConfig = 0b1111
+    else:
+        raise ValueError("Invalid colorOption. Choose 0 or 1.")
+    
+    for modNum in range(1, rgbModulesNum_all + 1, 2):
+        set_two_modules_config(modNum, foregroundFlowConfig, modNum + 1, waterConfig)
+        time.sleep(delay)
+        set_two_modules_config(modNum, foregroundFlowConfig, modNum + 1, foregroundFlowConfig)
+        time.sleep(delay)
 
-def flow_down(fade, delay, color):
+def flow_down(fade, delay, colorOption):
     # Flow Down Library Function
     # Matrix water flow in downward direction of registers
     # Choose color=0 (color0) or color=1 (color1) as flowing foreground
-    global_RGB_Module_On_Normal(fade)
-    if color == 0:  # if color=0,...
-        for i in range(selectionRegQty_all - 1, -1, -1):
-            set_two_modules_config(i, 0xF8, delay)
-            set_two_modules_config(i, 0x88, delay)
-    elif color == 1:  # if color=1,...
-        for i in range(selectionRegQty_all - 1, -1, -1):
-            set_two_modules_config(i, 0x8F, delay)
-            set_two_modules_config(i, 0xFF, delay)
+    global_RGB_module_on_normal(fade)
+    if colorOption == 0:
+        waterConfig = 0b1111
+        foregroundFlowConfig = 0b1000
+    elif colorOption == 1:
+        waterConfig = 0b1000
+        foregroundFlowConfig = 0b1111
+    else:
+        raise ValueError("Invalid colorOption. Choose 0 or 1.")
+    
+    for modNum in range(rgbModulesNum_all, 0, -2):
+        set_two_modules_config(modNum, waterConfig, modNum - 1, foregroundFlowConfig)
+        time.sleep(delay)
+        set_two_modules_config(modNum, foregroundFlowConfig, modNum - 1, foregroundFlowConfig)
+        time.sleep(delay)
 
-def flow_2in(fade, delay, color):
+def flow_2in(fade, delay, colorOption):
     # Flow Two In Library Function
     # 2xRGBs flow from ends of registers inwards to middle of registers
     # Choose color=0 (color0) or color=1 (color1) as flowing foreground
-    global_RGB_Module_On_Normal(fade)
+    
+    global_RGB_module_on_normal(fade)
+    if colorOption == 0:
+        waterConfig = 0b1111
+        foregroundFlowConfig = 0b1000
+    elif colorOption == 1:
+        waterConfig = 0b1000
+        foregroundFlowConfig = 0b1111
+    else:
+        raise ValueError("Invalid colorOption. Choose 0 or 1.")
+    
+    for bottomHalfUpModNum in range(1, rgbModulesNum_half + 1, 2):
+        topHalfDownModNum = (rgbModulesNum_all - bottomHalfUpModNum) + 1
+
+        set_two_modules_config(bottomHalfUpModNum, foregroundFlowConfig, bottomHalfUpModNum + 1, waterConfig)
+        set_two_modules_config(topHalfDownModNum, waterConfig, topHalfDownModNum - 1, foregroundFlowConfig)
+        time.sleep(delay)
+        set_two_modules_config(bottomHalfUpModNum, foregroundFlowConfig, bottomHalfUpModNum + 1, waterConfig)
+        set_two_modules_config(topHalfDownModNum, foregroundFlowConfig, topHalfDownModNum - 1, foregroundFlowConfig)
+        time.sleep(delay)
+
+
+
+
+
+
     if color == 0:  # if color=0,...
-        for i in range(selectionRegQty_half):
-            j = selectionRegQty_all - 1 - i
+        for i in range(rgbModulesNum_half):
+            j = rgbModulesNum_all - 1 - i
             set_two_modules_config(i, 0x8F, 0)
-            set_two_modules_config(j, 0xF8, delay)
             set_two_modules_config(i, 0x88, 0)
+            set_two_modules_config(j, 0xF8, delay)
             set_two_modules_config(j, 0x88, delay)
     elif color == 1:  # if color=1,...
-        for i in range(selectionRegQty_half):
-            j = selectionRegQty_all - 1 - i
+        for i in range(rgbModulesNum_half):
+            j = rgbModulesNum_all - 1 - i
             set_two_modules_config(i, 0xF8, 0)
             set_two_modules_config(j, 0x8F, delay)
             set_two_modules_config(i, 0xFF, 0)
@@ -487,84 +624,85 @@ def flow_2out(fade, delay, color):
     # Flow Two Out Library Function
     # 2xRGBs flow from middle of registers outwards to ends of registers
     # Choose color=0 (color0) or color=1 (color1) as flowing foreground
-    global_RGB_Module_On_Normal(fade)
+    global_RGB_module_on_normal(fade)
     if color == 0:  # if color=0,...
-        for i in range(selectionRegQty_half - 1, -1, -1):
-            j = selectionRegQty_all - 1 - i
+        for i in range(rgbModulesNum_half - 1, -1, -1):
+            j = rgbModulesNum_all - 1 - i
             set_two_modules_config(i, 0xF8, 0)
             set_two_modules_config(j, 0x8F, delay)
             set_two_modules_config(i, 0x88, 0)
             set_two_modules_config(j, 0x88, delay)
     elif color == 1:  # if color=1,...
-        for i in range(selectionRegQty_half - 1, -1, -1):
-            j = selectionRegQty_all - 1 - i
+        for i in range(rgbModulesNum_half - 1, -1, -1):
+            j = rgbModulesNum_all - 1 - i
             set_two_modules_config(i, 0x8F, 0)
             set_two_modules_config(j, 0xF8, delay)
             set_two_modules_config(i, 0xFF, 0)
             set_two_modules_config(j, 0xFF, delay)
 
+'''
 # Stacking Library Functions
 # No "cycles" because they would just write same color on top of themself
-
+'''
 def stack_up(fade, delay, color):
     # Stack Up Library Function
     # Stacks in upward direction of registers
     # Choose color=0 (color0) or color=1 (color1) as stacking foreground
-    global_RGB_Module_On_Normal(fade)
+    global_RGB_module_on_normal(fade)
     if color == 0:  # if color=0,...
-        for i in range(selectionRegQty_all):
-            for j in range(selectionRegQty_all - i - 1):
+        for i in range(rgbModulesNum_all):
+            for j in range(rgbModulesNum_all - i - 1):
                 set_two_modules_config(j, 0x8F, delay)
                 set_two_modules_config(j, 0xF8, delay)
                 set_two_modules_config(j, 0xFF, 0)
-            set_two_modules_config(selectionRegQty_all - i - 1, 0x8F, delay)
-            set_two_modules_config(selectionRegQty_all - i - 1, 0xF8, delay)
-            for j in range(selectionRegQty_all - i - 1):
+            set_two_modules_config(rgbModulesNum_all - i - 1, 0x8F, delay)
+            set_two_modules_config(rgbModulesNum_all - i - 1, 0xF8, delay)
+            for j in range(rgbModulesNum_all - i - 1):
                 set_two_modules_config(j, 0x8F, delay)
                 set_two_modules_config(j, 0xF8, delay)
                 set_two_modules_config(j, 0xFF, 0)
-            set_two_modules_config(selectionRegQty_all - i - 1, 0x88, delay)
+            set_two_modules_config(rgbModulesNum_all - i - 1, 0x88, delay)
     elif color == 1:  # if color=1,...
-        for i in range(selectionRegQty_all):
-            for j in range(selectionRegQty_all - i - 1):
+        for i in range(rgbModulesNum_all):
+            for j in range(rgbModulesNum_all - i - 1):
                 set_two_modules_config(j, 0xF8, delay)
                 set_two_modules_config(j, 0x8F, delay)
                 set_two_modules_config(j, 0x88, 0)
-            set_two_modules_config(selectionRegQty_all - i - 1, 0xF8, delay)
-            set_two_modules_config(selectionRegQty_all - i - 1, 0x8F, delay)
-            for j in range(selectionRegQty_all - i - 1):
+            set_two_modules_config(rgbModulesNum_all - i - 1, 0xF8, delay)
+            set_two_modules_config(rgbModulesNum_all - i - 1, 0x8F, delay)
+            for j in range(rgbModulesNum_all - i - 1):
                 set_two_modules_config(j, 0xF8, delay)
                 set_two_modules_config(j, 0x8F, delay)
                 set_two_modules_config(j, 0x88, 0)
-            set_two_modules_config(selectionRegQty_all - i - 1, 0xFF, delay)
+            set_two_modules_config(rgbModulesNum_all - i - 1, 0xFF, delay)
 
 def stack_down(fade, delay, color):
     # Stack Down Library Function
     # Stacks in downward direction of registers
     # Choose color=0 (color0) or color=1 (color1) as stacking foreground
-    global_RGB_Module_On_Normal(fade)
+    global_RGB_module_on_normal(fade)
     if color == 0:  # if color=0,...
-        for i in range(selectionRegQty_all):
-            for j in range(selectionRegQty_all - 1, i, -1):
+        for i in range(rgbModulesNum_all):
+            for j in range(rgbModulesNum_all - 1, i, -1):
                 set_two_modules_config(j, 0xF8, delay)
                 set_two_modules_config(j, 0x8F, delay)
                 set_two_modules_config(j, 0xFF, 0)
             set_two_modules_config(i, 0xF8, delay)
             set_two_modules_config(i, 0x8F, delay)
-            for j in range(selectionRegQty_all - 1, i, -1):
+            for j in range(rgbModulesNum_all - 1, i, -1):
                 set_two_modules_config(j, 0xF8, delay)
                 set_two_modules_config(j, 0x8F, delay)
                 set_two_modules_config(j, 0xFF, 0)
             set_two_modules_config(i, 0x88, delay)
     elif color == 1:  # if color=1,...
-        for i in range(selectionRegQty_all):
-            for j in range(selectionRegQty_all - 1, i, -1):
+        for i in range(rgbModulesNum_all):
+            for j in range(rgbModulesNum_all - 1, i, -1):
                 set_two_modules_config(j, 0x8F, delay)
                 set_two_modules_config(j, 0xF8, delay)
                 set_two_modules_config(j, 0x88, 0)
             set_two_modules_config(i, 0x8F, delay)
             set_two_modules_config(i, 0xF8, delay)
-            for j in range(selectionRegQty_all - 1, i, -1):
+            for j in range(rgbModulesNum_all - 1, i, -1):
                 set_two_modules_config(j, 0x8F, delay)
                 set_two_modules_config(j, 0xF8, delay)
                 set_two_modules_config(j, 0x88, 0)
@@ -576,10 +714,10 @@ def twelve_color_rainbow(cycles, delay, fade):
     # Twelve Color Rainbow Function
     # Makes a rainbow with 12 independent colors using fade engines.
     # RGBs are on at 50% duty, so 1/2 brightness maximum.
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     set_color0(0, 0, 0)  # color0 = black (off)
     set_all_modules_to_off()
-    global_RGB_Module_On_Normal(fade)
+    global_RGB_module_on_normal(fade)
     for i in range(cycles):
         set_color1(255, 255, 255)  # color1 = white
         set_all_modules_color_configs(0xCC, 0xEA, 0xAA, 0xB9, 0x99, 0xDC, delay/2)
@@ -594,9 +732,9 @@ def twelve_colors(cycles, delay, fade):
     # Colors are set 2 RGBs at a time and held by fade engines;
     # therefore, when smoothed, they are 1/6th of full brightness.
     # In the below example, the twelve colors form a 12-color rainbow.
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     set_all_modules_to_off()
-    global_RGB_Module_On_Normal(fade)
+    global_RGB_module_on_normal(fade)
     for i in range(cycles):
         set_color0(255, 0, 0)  # red
         set_color1(255, 127, 0)  # orange
@@ -634,10 +772,10 @@ def chasing_rainbow():
 def rainbow_swirl(cycles, delay, fade):
     # Rainbow Swirl Function
     # Rotates Red, Green, and Blue, but fade-engine blends to show 12 rainbow colors.
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     set_color0(0, 0, 0)  # color0 = black (off)
     set_color1(255, 255, 255)  # color1 = white
-    global_RGB_Module_On_Normal(fade)
+    global_RGB_module_on_normal(fade)
     for i in range(cycles):
         set_all_modules_color_configs(0xCC, 0xCC, 0xAA, 0xAA, 0x99, 0x99, delay)
         set_all_modules_color_configs(0x9C, 0xCC, 0xCA, 0xAA, 0xA9, 0x99, delay)
@@ -651,7 +789,7 @@ def rainbow_swirl(cycles, delay, fade):
         set_all_modules_color_configs(0xCA, 0xAA, 0xA9, 0x99, 0x9C, 0xCC, delay)
         set_all_modules_color_configs(0xCC, 0xAA, 0xAA, 0x99, 0x99, 0xCC, delay)
         set_all_modules_color_configs(0xCC, 0xCA, 0xAA, 0xA9, 0x99, 0x9C, delay)
-    global_RGB_Module_Off(3)
+    global_RGB_module_off(3)
     time.sleep(5*0.25)  # delay of 5 time-constants
 
 # Random Library Functions
@@ -661,7 +799,7 @@ def randomizer(cycles, fade, delay, mode):
     # Randomly shifts color palette
     # Randomly shifts on/off and color selection of RGBs
     # mode=1 for single RGB effect, mode=2 for many RGB effect, mode=3 for all RGB effect
-    global_RGB_Module_On_Normal(fade)
+    global_RGB_module_on_normal(fade)
     for i in range(cycles):
         reg = random.randint(0x03, 0x08)  # random color register
         color = random.randint(0, 255)  # random color setting
@@ -671,7 +809,7 @@ def randomizer(cycles, fade, delay, mode):
         elif reg == 0x07: set_color1(0, color, 0) 
         elif reg == 0x05: set_color0(0, 0, color) 
         elif reg == 0x08: set_color1(0, 0, color) 
-        reg = random.randint(0, selectionRegQty_all - 1)  # random selection register
+        reg = random.randint(0, rgbModulesNum_all - 1)  # random selection register
         if mode == 1:
             sel_data = random.randint(8, 15)  # random selection data
             offset_list = [1, 16]
@@ -691,31 +829,31 @@ def randomizer(cycles, fade, delay, mode):
 def util_demo():
     util_ghost_test(0, 0.5)  # display blue at one RGB at a time, fade=0, delay=0.5s
     util_color_palette(3, 5)  # display color palette, fade=3, delay=5s
-    global_RGB_Module_Off(3)  # fade=3
+    global_RGB_module_off(3)  # fade=3
     time.sleep(3)
 
 def amazin_boot(cycles):
     # mimic smart-speaker boot; cycles=11 on actual smart speaker
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
-    lag = 1.32/2/selectionRegQty_all  # delay calc for 1.32s per cycle
+    global_RGB_module_off(FadeRate.RATE_4000MS)
+    lag = 1.32/2/rgbModulesNum_all  # delay calc for 1.32s per cycle
     # fade up to a dim blue
     set_color0(0, 255, 255)  # color0 = cyan
     set_color1(0, 0, 95)  # color1 = dim blue
     set_all_modules_to_color1()
-    global_RGB_Module_On_Normal(7)
+    global_RGB_module_on_normal(7)
     time.sleep(3)
     # chase cyan over dim blue
     chase_1down(cycles, 2, lag)  # fade=3, lag
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     # chase amber over black
     set_color0(255, 191, 0)  # color0 = amber
     set_color1(0, 0, 0)  # color1 = black (off)
     chase_1down(cycles, 2, lag)  # fade=2, lag
-    global_RGB_Module_Off(3)
+    global_RGB_module_off(3)
     time.sleep(1.25)  # delay of 1.25s
 
 def breathing_demo():
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     set_color0(0, 0, 0)  # color0 = black (off)
     set_color1(255, 255, 255)  # color1 = white
     # breathe a palette of colors, one at a time
@@ -727,11 +865,11 @@ def breathing_demo():
     set_all_modules_color_configs(0xB9, 0xDC, 0xEA, 0xB9, 0xDC, 0xEA, 0)  # select CBMRYGCBMRYG using gray code
     breathe(3, 7, 2, 4, 2)  # cycles=3, fadeOn=7, timeOn=2s, fadeOff=4, timeOff=2s
     # tequila sunset two-color breathing
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     set_color0(255, 191, 0)  # color0 = amber
     set_color1(47, 0, 0)  # color1 = dark red
     breathe_2colors(3, 7, 2, 4, 2)  # cycles=3, fadeOn=7, timeOn=2s, fadeOff=4, timeOff=2s
-    global_RGB_Module_Off(3)
+    global_RGB_module_off(3)
     time.sleep(1)
 
 def breathing_flowers(cycles):
@@ -745,14 +883,14 @@ def breathing_flowers(cycles):
         breathe(1, 7, 2, 4, 1)  # cycles=1, fadeOn=7, timeOn=2s, fadeOff=4, timeOff=1s
 
 def flash_white(cycles, timeOn, timeOff):
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     set_color0(255, 255, 255)  # color0 = bright white
     set_all_modules_to_color0()
     breathe(cycles, 0, timeOn, 0, timeOff)  # cycles, fadeOn=0, timeOn, fadeOff=0, timeOff
 
 def chasing_demo():
     set_all_modules_to_off()
-    delay = 1/2/selectionRegQty_all  # delay calculation for 1s per cycle
+    delay = 1/2/rgbModulesNum_all  # delay calculation for 1s per cycle
     set_color0(255, 255, 255)  # color0 = white
     set_color1(0, 0, 0)  # color1 = black (off)
     for fade in range(7, 0, -1):
@@ -785,7 +923,7 @@ def chasing_demo():
     chase_1up(2, 2, delay)  # cycles=2, fade=2, delay
     for fade in range(2, 8):
         chase_1up(1, fade, delay)  # cycles=1, fade, delay
-    global_RGB_Module_Off(3)
+    global_RGB_module_off(3)
     set_all_modules_to_off()
     set_color0(0, 255, 15)  # color0 = green
     set_color1(0, 0, 0)  # color1 = black (off)
@@ -805,25 +943,25 @@ def chasing_demo():
         chase_2in(1, 2, 1.5*delay)
         chase_2out(1, 2, 1.5*delay)
     chase_2out(3, 2, 1.5*delay)  # cycles=3, fade=2, 1.5*delay
-    # global_RGB_Module_Off(2)
+    # global_RGB_module_off(2)
     set_color0(255, 191, 0)  # color0 = amber
     set_color1(0, 95, 0)  # color1 = dim green
     for fade in range(2, 8):
         chase_2out(1, fade, 1.5*delay)  # cycles=1, fade, 1.5*delay
-    global_RGB_Module_Off(3)
+    global_RGB_module_off(3)
     time.sleep(1.5)
 
 def flowing_demo():
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     set_all_modules_to_off()
-    delay = 1/2/selectionRegQty_all  # delay calc for 1s per cycle
+    delay = 1/2/rgbModulesNum_all  # delay calc for 1s per cycle
     set_color0(95, 0, 0)  # color0 = dim red
     set_color1(0, 0, 0)  # color1 = black (off)
     for i in range(2):
         flow_up(4, delay, 0)  # fade=4, delay, color=0
         time.sleep(0.25)
         set_all_modules_to_off()
-        global_RGB_Module_On_Normal(0)
+        global_RGB_module_on_normal(0)
         time.sleep(0.25)
     for i in range(2):
         flow_down(4, delay, 0)  # fade=4, delay, color=0
@@ -860,12 +998,12 @@ def flowing_demo():
         flow_2in(3, 1.5*delay, 1)  # fade=3, 1.5*delay, color=1
         time.sleep(1.5*delay)
     time.sleep(0.25)
-    global_RGB_Module_Off(3)
+    global_RGB_module_off(3)
     time.sleep(1.5)
 
 def stacking_demo():
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
-    delay = 1.2/2/selectionRegQty_all  # delay calc for 1.2s per cycle
+    global_RGB_module_off(FadeRate.RATE_4000MS)
+    delay = 1.2/2/rgbModulesNum_all  # delay calc for 1.2s per cycle
     set_all_modules_to_off()
     set_color0(15, 127, 255)  # color0 = azure
     set_color1(0, 0, 0)  # color1 = black (off)
@@ -882,7 +1020,7 @@ def stacking_demo():
     time.sleep(1)
     set_color0(0, 0, 0)  # color0 = black (off)
     stack_up(0, delay, 0)  # fade=0, delay, color=0
-    global_RGB_Module_Off(1)
+    global_RGB_module_off(1)
     time.sleep(1)
 
 def rainbow_demo():
@@ -895,20 +1033,20 @@ def rainbow_demo():
 
 def purple_raindrops_demo(cycles):
     # Psychedelic Lightning Demo
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     delay = 0.05
     fade = 2
     set_all_modules_to_off()
     set_color0(191, 0, 255)  # color0 = purple
-    global_RGB_Module_On_Normal(fade)
+    global_RGB_module_on_normal(fade)
     for i in range(cycles):
-        reg = random.randint(0, selectionRegQty_all - 1)  # random selection register index
+        reg = random.randint(0, rgbModulesNum_all - 1)  # random selection register index
         regp = reg + 1
         regm = reg - 1
-        if regp == selectionRegQty_all:
+        if regp == rgbModulesNum_all:
             regp = 0
         if regm == -1:
-            regm = selectionRegQty_all - 1
+            regm = rgbModulesNum_all - 1
         set_two_modules_config(reg, 0x80, delay*2)  # select color 0 for reg 1st RGB
         set_two_modules_config(reg, 0x08, 0)  # select color 0 for reg 2nd RGB
         set_two_modules_config(regm, 0x08, delay/4)  # select color 0 for regm 2nd RGB
@@ -919,13 +1057,13 @@ def purple_raindrops_demo(cycles):
         set_two_modules_config(regp, 0x00, 0)  # select off for regp 1st RGB
         set_two_modules_config(regm, 0x00, 0)  # select off for regm 1st RGB
         time.sleep(random.random())  # random delay
-        reg = random.randint(0, selectionRegQty_all - 1)  # random selection register index
+        reg = random.randint(0, rgbModulesNum_all - 1)  # random selection register index
         regp = reg + 1
         regm = reg - 1
-        if regp == selectionRegQty_all:
+        if regp == rgbModulesNum_all:
             regp = 0
         if regm == -1:
-            regm = selectionRegQty_all - 1
+            regm = rgbModulesNum_all - 1
         set_two_modules_config(reg, 0x08, delay*2)  # select color 0 for reg 2nd RGB
         set_two_modules_config(reg, 0x80, 0)  # select color 0 for reg 1st RGB
         set_two_modules_config(regp, 0x80, delay/4)  # select color 0 for regp 1st RGB
@@ -938,12 +1076,12 @@ def purple_raindrops_demo(cycles):
         time.sleep(random.random())  # random delay
 
 def random_demo():
-    global_RGB_Module_Off(KTD2061_FadeRate.RATE_4000MS)
+    global_RGB_module_off(FadeRate.RATE_4000MS)
     set_all_modules_to_off()
     randomizer(75, 3, 0.2, 1)  # cycles=75, fade=3, delay=0.2s, mode=1
     randomizer(100, 3, 0.2, 2)  # cycles=100, fade=3, delay=0.2s, mode=2
     randomizer(100, 3, 0.2, 3)  # cycles=100, fade=3, delay=0.2s, mode=3
-    global_RGB_Module_Off(3)
+    global_RGB_module_off(3)
     time.sleep(1)
 
 def breathing_log_demo():
