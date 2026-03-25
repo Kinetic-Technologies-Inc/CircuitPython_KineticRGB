@@ -376,7 +376,7 @@ class SERIES_KTD2061(Kinetic_LEDs):
         self._color1NoScale = 0x606060 # default Values in corresponding regs [0x06, 0x07, 0x08]
         self._color0Scaled = None
         self._color1Scaled = None
-        self._configByte = 0
+        self._controlByte = 0
     
     def debug_print_all(self):
         for regAddr in range(0x02, 0x0F):
@@ -455,8 +455,8 @@ class SERIES_KTD2061(Kinetic_LEDs):
             if param not in range(validRange):
                 raise ValueError(f"{name} must be a valid {(validRange-1).bit_length()}-bit value")
             
-        self._configByte = (enableMode << 6) | (brightExtend << 5) | (coolExtend << 3) | fadeRate            
-        self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, self._configByte)
+        self._controlByte = (enableMode << 6) | (brightExtend << 5) | (coolExtend << 3) | fadeRate            
+        self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, self._controlByte)
 
     def control_all_rgb_modules(self, enableMode, fadeRate):
         '''
@@ -477,8 +477,8 @@ class SERIES_KTD2061(Kinetic_LEDs):
             if param not in range(validRange):
                 raise ValueError(f"{name} must be a valid {(validRange-1).bit_length()}-bit value")
         
-        self._configByte = (self._configByte & 0b00111000) | ((enableMode << 6) | (fadeRate))
-        self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, self._configByte)
+        self._controlByte = (self._controlByte & 0b00111000) | ((enableMode << 6) | (fadeRate))
+        self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, self._controlByte)
 
     def control_fade_rate_only(self, fadeRate):
         '''
@@ -492,19 +492,19 @@ class SERIES_KTD2061(Kinetic_LEDs):
         if fadeRate not in range(8):
             raise ValueError("fadeRate must be a valid FadeRate option (3-bit value)")
 
-        self._configByte = (self._configByte & 0b11111000) | fadeRate
-        self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, self._configByte)
+        self._controlByte = (self._controlByte & 0b11111000) | fadeRate
+        self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, self._controlByte)
 
     def control_reset_device_to_defaults(self):
         '''
         Resets all device registers to their default values.
         '''
-        self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, (self._configByte | (EnableMode.MODE_RESET_REGS << 6)))
-        self._color0NoScale = 0x282828 # default Values in corresponding regs [0x03, 0x04, 0x05]
-        self._color1NoScale = 0x606060 # default Values in corresponding regs [0x06, 0x07, 0x08]
+        self._writeOneRegister(self._device, KTD2061_RegMap.REG_CONTROL, (self._controlByte | (EnableMode.MODE_RESET_REGS << 6)))
+        self._color0NoScale = 0x282828 # default Values in corresponding regs [0x03, 0x04, 0x05] (RR, GG, BB)
+        self._color1NoScale = 0x606060 # default Values in corresponding regs [0x06, 0x07, 0x08] (RR, GG, BB)
         self._color0Scaled = None
         self._color1Scaled = None
-        self._configByte = 0
+        self._controlByte = 0
         self._rgbModuleControlRegs = {  KTD2061_RegMap.REG_ISELA12: 0x00, KTD2061_RegMap.REG_ISELA34: 0x00,
                                         KTD2061_RegMap.REG_ISELB12: 0x00, KTD2061_RegMap.REG_ISELB34: 0x00,
                                         KTD2061_RegMap.REG_ISELC12: 0x00, KTD2061_RegMap.REG_ISELC34: 0x00 }
@@ -693,8 +693,8 @@ class SERIES_KTD2061(Kinetic_LEDs):
         '''
         Fades off selected RGB module.
         
-        :parm moduleNum: The RGB module to control, see KTD2061_RGBModuleSelect & datasheet for options, default is RGB_MODULE_A1
-        # :parm fadeRate:     see FadeRate for options, default is RATE_500MS
+        :parm moduleNum:  The RGB module to control, see KTD2061_RGBModuleSelect & datasheet for options, default is RGB_MODULE_A1
+        # :parm fadeRate: See FadeRate for options, default is RATE_500MS
         '''
         if not isinstance(rgbModuleNum, int):
             raise TypeError(f"rgbModuleNum must be an int, got {type(rgbModuleNum).__name__}")
@@ -727,7 +727,7 @@ class SERIES_KTD2061(Kinetic_LEDs):
         Fades on selected RGB module.
         
         :parm moduleNum: The RGB module to control, see KTD2061_RGBModuleSelect & datasheet for options, default is RGB_MODULE_A1
-        :parm fadeRate:     see FadeRate for options, default is RATE_500MS
+        :parm fadeRate:  See FadeRate for options, default is RATE_500MS
         '''
         if not isinstance(rgbModuleNum, int):
             raise TypeError(f"rgbModuleNum must be an int, got {type(rgbModuleNum).__name__}")
@@ -749,29 +749,133 @@ class SERIES_KTD2061(Kinetic_LEDs):
             self._rgbModuleControlRegs[regAddr] = rgbConfigVal
             self._writeOneRegister(self._device, regAddr, rgbConfigVal)
 
+
+
+
 class SERIES_KTD2052(Kinetic_LEDs):
-    def __init__(self, i2cBus, slaveAddr = 0x74):
+    def __init__(self, i2cBus, slaveAddr = 0x74, AutoBreathe = False):
         super().__init__(i2cBus)
         self._address = slaveAddr
         self._device = I2CDevice(self._i2cBus, slaveAddr)
-        self._rgbModuleControlRegs = {  KTD2061_RegMap.REG_ISELA12: 0x00, KTD2061_RegMap.REG_ISELA34: 0x00,
-                                        KTD2061_RegMap.REG_ISELB12: 0x00, KTD2061_RegMap.REG_ISELB34: 0x00,
-                                        KTD2061_RegMap.REG_ISELC12: 0x00, KTD2061_RegMap.REG_ISELC34: 0x00 }
-        
-        self._color0NoScale = 0x282828 # default Values in corresponding regs [0x03, 0x04, 0x05]
-        self._color1NoScale = 0x606060 # default Values in corresponding regs [0x06, 0x07, 0x08]
-        self._color0Scaled = None
+        self._controlByte = 0b00000000 if AutoBreathe else 0b10111100
+        # R = 0x03, 0x06, 0x09, 0x0C
+        # G = 0x04, 0x07, 0x0A, 0x0D
+        # B = 0x05, 0x08, 0x0B, 0x0E
+        # default Values in corresponding regs (RR, GG, BB)
+        # The default for KTD2052A/C is 0x000000. For KTD2052B/D, it is 0x000040
+        self._color1NoScale = 0x000000 if AutoBreathe else 0x000040
+        self._color2NoScale = 0x000000 if AutoBreathe else 0x000040
+        self._color3NoScale = 0x000000 if AutoBreathe else 0x000040
+        self._color4NoScale = 0x000000 if AutoBreathe else 0x000040
         self._color1Scaled = None
-        self._configByte = 0
+        self._color2Scaled = None
+        self._color3Scaled = None
+        self._color4Scaled = None
+        self._patternGenControlByte = 0b00000000 if AutoBreathe else 0b11011111
+        self._rgbPatternGenConfigRegs = ({  KTD2052_RegMap.REG_PG_FADE: 0x00,
+                                            KTD2052_RegMap.REG_PG_RGB1: 0x00, KTD2052_RegMap.REG_RGB2: 0x00,
+                                            KTD2052_RegMap.REG_PG_RGB3: 0x00, KTD2052_RegMap.REG_RGB4: 0x00 } 
+                                        if AutoBreathe else 
+                                        {   KTD2052_RegMap.REG_PG_FADE: 0x07,
+                                            KTD2052_RegMap.REG_PG_RGB1: 0x07, KTD2052_RegMap.REG_RGB2: 0x07,
+                                            KTD2052_RegMap.REG_PG_RGB3: 0x07, KTD2052_RegMap.REG_RGB4: 0x07 })
+
+    def debug_print_all(self):
+        for regAddr in range(0x02, 0x15):
+            print(f"Register 0x{regAddr:02X}: {bin(self._readOneRegister(self._device, regAddr))}")
+
+    def check_device_status(self):
+        '''
+        Please refer to page 9, 10, and 16 of the KTD2061 Series datasheet for more details.
+        Reads and validates Register 0x00
+            Bits  : Description
+            [7:5] : Vendor ID 
+                        0b101 for Kinetic Technologies
+            [4:0] : Die ID
+                        0b00110 for KTD2052A/C
+                        0b00111 for KTD2052B/D
+            Reads and parses Register 0x01
+            Bits  : Description
+            [7:4] : Reserved 
+            [3:3] : Short-Circuit Protection Status 
+                        0 = no LED_n output is shorted to ground *
+                        1 = at least one LED_n output is shorted to ground 
+            [2:2] : BrightExtend™ Dropout Status 
+                        0 = there is no dropout, or BrightExtend™ is not enabled *
+                        1 = there is dropout, and BrightExtend™ is enabled and active 
+            [1:1] : CoolExtend™ Die Temperature Status 
+                        0 = the die is not hot, and CoolExtend™ is not active *
+                        1 = the die is hot, and CoolExtend™ is active 
+            [0:0] : VCC Under-Voltage Lockout or Over Temperature Shutdown Status 
+                        0 = VCC is above VUVLO, and the die is not in thermal shutdown *
+                        1 = VCC is between VPOR and VUVLO, or the die is in thermal shutdown
+            * indicates Expected Value
+        :returns: (idReg, statusReg)
+        '''
+        idReg = self._readOneRegister(self._device, KTD2052_RegMap.REG_ID)
+        if (idReg >> 5) == 0b101: 
+            print(f"Kinetic Technologies Vendor ID {(idReg >> 5):b} confirmed")
+        if (idReg & 0b11111) == 0b00110:
+            print(f"KTD2052A/C Series Die ID {(idReg & 0b11111):05b} confirmed.")
+        elif (idReg & 0b11111) == 0b00111:
+            print(f"KTD2052B/D Series Die ID {(idReg & 0b11111):05b} confirmed.")
+        else:
+            print("Warning: Vendor ID does not match Kinetic or Die Id does not match KTD2052")
+        
+        statusReg = self._readOneRegister(self._device, KTD2052_RegMap.REG_MONITOR)
+        if statusReg & 0b1111 == 0:
+            print("No faults detected, device status is good.")
+        else:
+            print("One or more issues detected in device status:")
+            print(f"Short-Circuit Protection Status: {(statusReg >> 3) & 0b1} (Expected 0 for no shorts detected)")
+            print(f"BrightExtend™ Dropout Status: {(statusReg >> 2) & 0b1} (Expected 0 for no dropout or BrightExtend™ not enabled)")
+            print(f"CoolExtend™ Die Temperature Status: {(statusReg >> 1) & 0b1} (Expected 0 for die not hot or CoolExtend™ not active)")
+            print(f"VCC Under-Voltage Lockout or Over Temperature Shutdown Status: {statusReg & 0b1} (Expected 0 for VCC above VUVLO and die not in thermal shutdown)")
+        
+        return idReg, statusReg
+
+    def config_WDT_pattern_cycles(self, cycles):
+        '''
+        Configures the Watchdog Timer (WDT) pattern cycles.
+        
+        Note: must write twice to internally transfer & i2c acknowledge.
+        :param cycles: Number of cycles for the WDT pattern. 255 cycles = infinitly repeating
+        '''
+        if not isinstance(cycles, int):
+            raise TypeError(f"cycles must be an int, got {type(cycles).__name__}")
+        if cycles < 0 or cycles > 255:
+            raise ValueError("You can only have 0-254 cycles, with 255 indicating infinite repetition")
+        self._writeOneRegister(self._device, KTD2052_RegMap.REG_WDT_PATTERN, cycles)
+        self._writeOneRegister(self._device, KTD2052_RegMap.REG_WDT_PATTERN, cycles)
+    
+    def check_WDT_pattern_cycles_remaining(self):
+        '''
+        Checks the remaining cycles for the Watchdog Timer (WDT) pattern.
+        
+        :returns: Number of remaining cycles 
+                    0: Timed Out
+                    1-254: Cycles Remaining
+                    255: Infinitely Repeating, No Countdown
+        '''
+        cycles = self._readOneRegister(self._device, KTD2052_RegMap.REG_WDT_PATTERN)
+        if (cycles == 0):
+            print("Watchdog Timer pattern has timed out.")
+        elif (cycles < 255):
+            print(f"{cycles} cycles remaining for Watchdog Timer pattern.")
+        else:
+            print("Watchdog Timer pattern is infinitely repeating with no countdown.")
+
+        return cycles
 
 
-
-
-
-
-
-
+# KTD2061 Series Products
 KTD2061 = lambda i2cBus: SERIES_KTD2061(i2cBus, slaveAddr=0x68)
 KTD2060 = lambda i2cBus: SERIES_KTD2061(i2cBus, slaveAddr=0x6B)
 KTD2059 = lambda i2cBus: SERIES_KTD2061(i2cBus, slaveAddr=0x6A)
 KTD2058 = lambda i2cBus: SERIES_KTD2061(i2cBus, slaveAddr=0x69)
+
+# KTD2052 Series Products
+KTD2052A = lambda i2cBus: SERIES_KTD2052(i2cBus, slaveAddr=0x74, AutoBreathe=False)
+KTD2052B = lambda i2cBus: SERIES_KTD2052(i2cBus, slaveAddr=0x74, AutoBreathe=True)
+KTD2052C = lambda i2cBus: SERIES_KTD2052(i2cBus, slaveAddr=0x75, AutoBreathe=False)
+KTD2052D = lambda i2cBus: SERIES_KTD2052(i2cBus, slaveAddr=0x75, AutoBreathe=True)
