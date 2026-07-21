@@ -22,10 +22,10 @@ from Kinetic_LED import KTD2061 # i2c addr 0x68
 # from Kinetic_LED import KTD2059 # i2c addr 0x6A
 # from Kinetic_LED import KTD2058 # i2c addr 0x69
 
-# from Kinetic_LED import KTD2052A # i2c addr 0x68
-# from Kinetic_LED import KTD2052B # i2c addr 0x6B
-# from Kinetic_LED import KTD2052C # i2c addr 0x6A
-# from Kinetic_LED import KTD2052D # i2c addr 0x69
+# from Kinetic_LED import KTD2052A # i2c addr 0x74, AutoBreathe Off
+# from Kinetic_LED import KTD2052B # i2c addr 0x74, AutoBreathe On
+# from Kinetic_LED import KTD2052C # i2c addr 0x75, AutoBreathe Off
+# from Kinetic_LED import KTD2052D # i2c addr 0x75, AutoBreathe On
 
 _i2cBus = busio.I2C(board.SCL1,board.SDA1,frequency=100000)    # Circuit Python only
 KineticRGB = KTD2061(_i2cBus)                                 ## Change this line depending on Product ##
@@ -576,6 +576,8 @@ class SERIES_KTD2061(Kinetic_LEDs):
             For example, for color0 (r0, g0, b0) and color1 (r1, g1, b1), the selection r1g0b1 can be used
         Refer to page 11, 19-21 of the datasheet for KTD2061 Series for more details
         
+        If the colors are changed, fade0 will apply to reduce flicker
+        
         Note: 
             If RGB Modules are selectively enabled off, neither Day nor Night Mode will turn on those modules
             By the same Principle, if color0/color1 are set to 0x000000, 
@@ -985,9 +987,9 @@ class SERIES_KTD2052(Kinetic_LEDs):
         Sets the mode of the pattern generator.
         Refer to page 11 of the datasheet for KTD2052 Series for more details
         
-        Recommended Quick Start settings is:    patternGenMode = KTD2052_PatternGenModes.GENERATE_4_PATTERNS
-                                                patternDuration = KTD2052_PatternTimeLen.DURATION_500MS
-                                                patternGenFadeRate = FadeRate.RATE_500MS
+        Recommended Quick Start settings is:    \n\tpatternGenMode = KTD2052_PatternGenModes.GENERATE_4_PATTERNS
+                                                \n\tpatternDuration = KTD2052_PatternTimeLen.DURATION_500MS
+                                                \n\tpatternGenFadeRate = FadeRate.RATE_500MS
         Or refer to page 15 of the datasheet for KTD2052 series as the defaults depend on AutoBreathe
         
         If any of the below parameters are "None", it will use the current value/default
@@ -1013,7 +1015,7 @@ class SERIES_KTD2052(Kinetic_LEDs):
 
     def pattern_slot_fade_selection(self, fadeOption):
         '''
-        Selects the fade option for each of the aviable 8 pattern slots.
+        Selects the fade option for each of the available 8 pattern slots.
         Either the global fade rate (0x02[2:0]) or the pattern gen fade rate  (0x0F[2:0]) can be selected
         Each bit position corresponds with the fadeOption for the pattern slot.
             bit 7 = FadeRate0 (global fade rate) or FadeRate1 (pattern gen fade rate) for pattern slot 7
@@ -1034,10 +1036,13 @@ class SERIES_KTD2052(Kinetic_LEDs):
         self._rgbPatternGenConfigRegs[KTD2052_RegMap.REG_PG_FADE] = fadeOption
         self._writeOneRegister(self._device, KTD2052_RegMap.REG_PG_FADE, fadeOption)
 
-    def pattern_configuration(self, patternSlot = 0, rgb1On = True, rgb2On = False, rgb3On = False, rgb4On = False):
+    def pattern_configuration_slot(self, patternSlot = 0, rgb1On = True, rgb2On = False, rgb3On = False, rgb4On = False):
         '''
         The KTD2052 series supports configuring 8 individual patterns that are repeated by the pattern generator.
         Each RGB channel can be independently controlled, fading on or off, per pattern slot.
+        
+        This functions controls the patterns by slot. 
+        See pattern_configuration_rgb to control by rgb
         
         Use pattern_slot_fade_selection in tandem with this method to configure the fade rates used per pattern
 
@@ -1072,6 +1077,37 @@ class SERIES_KTD2052(Kinetic_LEDs):
         self._rgbPatternGenConfigRegs[KTD2052_RegMap.REG_PG_RGB3] = rgb3PatternConfig
         self._rgbPatternGenConfigRegs[KTD2052_RegMap.REG_PG_RGB4] = rgb4PatternConfig
 
+    def pattern_configuration_rgb(self, rgbModule = KTD2052_RGBModuleSelect.RGB_MODULE_ALL, patternConfig = 0b00000000):
+        '''
+        The KTD2052 series supports configuring 8 individual patterns that are repeated by the pattern generator.
+        Each RGB channel can be independently controlled, fading on or off, per pattern slot.
+        
+        This functions controls the patterns by rgb. 
+        See pattern_configuration_slot to control by pattern slot
+
+        Use pattern_slot_fade_selection in tandem with this method to configure the fade rates used per pattern
+
+        :param rgb: The RGB channel number (1-4), see KTD2052_RGBModuleSelect, default is All
+        :param patternConfig: 8 bit pattern config, with bit position matching slot (7-0). 1 = RGB ON during that slot. Binary form helps
+        '''
+        
+        if not isinstance(rgbModule, int):
+            raise TypeError(f"rgbModule must be an int, got {type(rgbModule).__name__}")
+        if rgbModule not in range(1, 6):
+            raise ValueError("rgbModule must be a valid RGB module select value. See KTD2052_RGBModuleSelect")
+        if not isinstance(patternConfig, int):
+            raise TypeError(f"patternConfig must be a int, got {type(patternConfig).__name__}")
+        if patternConfig < 0 or patternConfig > 255:
+            raise ValueError("patternConfig must be a valid 8 bit integer")
+
+        if rgbModule == KTD2052_RGBModuleSelect.RGB_MODULE_ALL:
+            for rgbModuleRegAddr in range(KTD2052_RegMap.REG_PG_RGB1, KTD2052_RegMap.REG_PG_RGB4 + 1):
+                self._writeOneRegister(self._device, rgbModuleRegAddr, patternConfig)
+                self._rgbPatternGenConfigRegs[rgbModuleRegAddr] = patternConfig
+        else:
+            rgbModuleRegAddr = KTD2052_RegMap.REG_PG_RGB1 + (rgbModule - 1)
+            self._writeOneRegister(self._device, rgbModuleRegAddr, patternConfig)
+            self._rgbPatternGenConfigRegs[rgbModuleRegAddr] = patternConfig
 
     def pattern_cycles_WDT_config(self, cycles):
         '''
