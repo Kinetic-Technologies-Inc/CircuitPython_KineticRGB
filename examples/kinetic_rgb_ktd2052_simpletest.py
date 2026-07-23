@@ -33,34 +33,34 @@ ktd2052 = KTD2052A(_i2cbus)  ## Assign Bus to Class
 
 
 # Functions Begin =================================================================================
-def allRGB_normalMode(fadeRate):
+def allrgb_normalmode(fade_rate0):
     # KineticRGB.global_control(
     # enableMode=EnableMode.MODE_DAY,
     # brightExtend=1,
-    # coolExtend=CoolExtend_Temp.DEGREES_105C,
-    # fadeRate=fadeRate
+    # coolExtend=CoolExtendTemp.DEGREES_105C,
+    # fadeRate=fade_rate0
     # )
-    ktd2052.global_control(EnableMode.MODE_DAY, fadeRate=fadeRate)
+    ktd2052.global_control(EnableMode.MODE_DAY, fade_rate0=fade_rate0)
 
 
-def allRGB_nightMode(fadeRate):
+def allrgb_nightmode(fade_rate0):
     # KineticRGB.global_control(
     # enableMode=EnableMode.MODE_NIGHT,
     # brightExtend=1,
-    # coolExtend=CoolExtend_Temp.DEGREES_105C,
-    # fadeRate=fadeRate
+    # coolExtend=CoolExtendTemp.DEGREES_105C,
+    # fadeRate=fade_rate0
     # )
-    ktd2052.global_control(EnableMode.MODE_NIGHT, fadeRate=fadeRate)
+    ktd2052.global_control(EnableMode.MODE_NIGHT, fade_rate0=fade_rate0)
 
 
-def allRGB_off(fadeRate):
+def allrgb_off(fade_rate0):
     # KineticRGB.global_control(
     # enableMode=EnableMode.MODE_GLOBAL_OFF,
     # brightExtend=1,
-    # coolExtend=CoolExtend_Temp.DEGREES_105C,
-    # fadeRate=fadeRate
+    # coolExtend=CoolExtendTemp.DEGREES_105C,
+    # fadeRate=fade_rate0
     # )
-    ktd2052.global_control(EnableMode.MODE_GLOBAL_OFF, fadeRate=fadeRate)
+    ktd2052.global_control(EnableMode.MODE_GLOBAL_OFF, fade_rate0=fade_rate0)
 
 
 def global_reset():
@@ -70,13 +70,13 @@ def global_reset():
 def srgb_example(r0, g0, b0, r1, g1, b1):  # noqa: PLR0917, PLR0913
     color0 = r0 << 16 | g0 << 8 | b0  # create the RGB hexcode
     color1 = r1 << 16 | g1 << 8 | b1  # create the RGB hexcode
-    allRGB_off(FadeRate.RATE_125MS)
+    allrgb_off(FadeRate.RATE_125MS)
     # color 0 and color 1 with/without SRGB
-    ktd2052.set_RGBX_color(color0, KTD2052_RGBModuleSelect.RGB_MODULE_1, True)
-    ktd2052.set_RGBX_color(color0, KTD2052_RGBModuleSelect.RGB_MODULE_2, False)
-    ktd2052.set_RGBX_color(color1, KTD2052_RGBModuleSelect.RGB_MODULE_3, True)
-    ktd2052.set_RGBX_color(color1, KTD2052_RGBModuleSelect.RGB_MODULE_4, False)
-    allRGB_normalMode(FadeRate.RATE_125MS)
+    ktd2052.set_rgbx_color(color0, KTD2052RGBModuleSelect.RGB_MODULE_1, True)
+    ktd2052.set_rgbx_color(color0, KTD2052RGBModuleSelect.RGB_MODULE_2, False)
+    ktd2052.set_rgbx_color(color1, KTD2052RGBModuleSelect.RGB_MODULE_3, True)
+    ktd2052.set_rgbx_color(color1, KTD2052RGBModuleSelect.RGB_MODULE_4, False)
+    allrgb_normalmode(FadeRate.RATE_125MS)
 
     time.sleep(2)
     for _ in range(5):
@@ -90,74 +90,74 @@ def srgb_example(r0, g0, b0, r1, g1, b1):  # noqa: PLR0917, PLR0913
         b1 = max(0, b1 - 10)  # show behavior when decreasing (min 0)
         color1 = r1 << 16 | g1 << 8 | b1
 
-        ktd2052.set_RGBX_color(color0, KTD2052_RGBModuleSelect.RGB_MODULE_1, True)
-        ktd2052.set_RGBX_color(color0, KTD2052_RGBModuleSelect.RGB_MODULE_2, False)
-        ktd2052.set_RGBX_color(color1, KTD2052_RGBModuleSelect.RGB_MODULE_3, True)
-        ktd2052.set_RGBX_color(color1, KTD2052_RGBModuleSelect.RGB_MODULE_4, False)
+        ktd2052.set_rgbx_color(color0, KTD2052RGBModuleSelect.RGB_MODULE_1, True)
+        ktd2052.set_rgbx_color(color0, KTD2052RGBModuleSelect.RGB_MODULE_2, False)
+        ktd2052.set_rgbx_color(color1, KTD2052RGBModuleSelect.RGB_MODULE_3, True)
+        ktd2052.set_rgbx_color(color1, KTD2052RGBModuleSelect.RGB_MODULE_4, False)
         time.sleep(1)
 
 
 def brightness_adjustment_example(fade, delay):
-    allRGB_off(FadeRate.RATE_125MS)
-    ktd2052.set_RGBX_color(0xFFFFFF)  # default is all LEDs
+    allrgb_off(FadeRate.RATE_125MS)
+    ktd2052.set_rgbx_color(0xFFFFFF)  # default is all LEDs
 
-    allRGB_normalMode(fade)
+    allrgb_normalmode(fade)
     time.sleep(5)
     for _ in range(5):
-        ktd2052.set_colorX_LED_brightness(
-            RGB_LED_Select.MODULE, KTD2052_RGBModuleSelect.RGB_MODULE_1, 50
+        ktd2052.set_colorx_led_brightness(
+            RGBSelectLed.MODULE, KTD2052RGBModuleSelect.RGB_MODULE_1, 50
         )  # decrease blue current brightness by 50%
-        ktd2052.set_colorX_LED_brightness(
-            RGB_LED_Select.RED, KTD2052_RGBModuleSelect.RGB_MODULE_2, 50
+        ktd2052.set_colorx_led_brightness(
+            RGBSelectLed.RED, KTD2052RGBModuleSelect.RGB_MODULE_2, 50
         )  # decrease red current brightness by 50%
-        ktd2052.set_colorX_LED_brightness(
-            RGB_LED_Select.GREEN, KTD2052_RGBModuleSelect.RGB_MODULE_3, 50
+        ktd2052.set_colorx_led_brightness(
+            RGBSelectLed.GREEN, KTD2052RGBModuleSelect.RGB_MODULE_3, 50
         )  # decrease green current brightness by 50%
-        ktd2052.set_colorX_LED_brightness(
-            RGB_LED_Select.BLUE, KTD2052_RGBModuleSelect.RGB_MODULE_4, 50
+        ktd2052.set_colorx_led_brightness(
+            RGBSelectLed.BLUE, KTD2052RGBModuleSelect.RGB_MODULE_4, 50
         )  # decrease blue current brightness by 50%
         time.sleep(delay)
 
     for _ in range(5):
-        ktd2052.set_colorX_LED_brightness(
-            RGB_LED_Select.MODULE, KTD2052_RGBModuleSelect.RGB_MODULE_1, 150
+        ktd2052.set_colorx_led_brightness(
+            RGBSelectLed.MODULE, KTD2052RGBModuleSelect.RGB_MODULE_1, 150
         )  # Restore decreased overall current brightness by 50%
-        ktd2052.set_colorX_LED_brightness(
-            RGB_LED_Select.RED, KTD2052_RGBModuleSelect.RGB_MODULE_2, 150
+        ktd2052.set_colorx_led_brightness(
+            RGBSelectLed.RED, KTD2052RGBModuleSelect.RGB_MODULE_2, 150
         )  # Restore decreased red current brightness by 50%
-        ktd2052.set_colorX_LED_brightness(
-            RGB_LED_Select.GREEN, KTD2052_RGBModuleSelect.RGB_MODULE_3, 150
+        ktd2052.set_colorx_led_brightness(
+            RGBSelectLed.GREEN, KTD2052RGBModuleSelect.RGB_MODULE_3, 150
         )  # Restore decreased green current brightness by 50%
-        ktd2052.set_colorX_LED_brightness(
-            RGB_LED_Select.BLUE, KTD2052_RGBModuleSelect.RGB_MODULE_4, 150
+        ktd2052.set_colorx_led_brightness(
+            RGBSelectLed.BLUE, KTD2052RGBModuleSelect.RGB_MODULE_4, 150
         )  # Restore decreased blue current brightness by 50%
         time.sleep(delay)
 
-    allRGB_off(fade)
+    allrgb_off(fade)
 
 
 def pattern_generator_example(cycles, fade1):
-    allRGB_off(FadeRate.RATE_125MS)
-    ktd2052.set_RGBX_color(0xFFFFFF)  # default is all LEDs
+    allrgb_off(FadeRate.RATE_125MS)
+    ktd2052.set_rgbx_color(0xFFFFFF)  # default is all LEDs
     ktd2052.pattern_gen_control(
-        patternGenMode=KTD2052_PatternGenModes.GENERATE_8_PATTERNS,
-        patternDuration=KTD2052_PatternTimeLen.DURATION_188MS,
-        patternGenFadeRate=fade1,
+        patterngen_mode=KTD2052PatternGenModes.GENERATE_8_PATTERNS,
+        pattern_duration=KTD2052PatternTimeLen.DURATION_188MS,
+        patterngen_fade_rate1=fade1,
     )
     # use fade1 for all 8 pattern slots, can also use fade0 if desired
     ktd2052.pattern_slot_fade_selection(0b11111111)
 
     ktd2052.pattern_configuration_rgb(
-        rgbModule=KTD2052_RGBModuleSelect.RGB_MODULE_1, patternConfig=0b10000001
+        rgb_module=KTD2052RGBModuleSelect.RGB_MODULE_1, pattern_config=0b10000001
     )  # control RGB1 on/off in each patern slot (7 -> 0)
     ktd2052.pattern_configuration_rgb(
-        rgbModule=KTD2052_RGBModuleSelect.RGB_MODULE_2, patternConfig=0b01000010
+        rgb_module=KTD2052RGBModuleSelect.RGB_MODULE_2, pattern_config=0b01000010
     )  # control RGB2 on/off in each patern slot (7 -> 0)
     ktd2052.pattern_configuration_rgb(
-        rgbModule=KTD2052_RGBModuleSelect.RGB_MODULE_3, patternConfig=0b00100100
+        rgb_module=KTD2052RGBModuleSelect.RGB_MODULE_3, pattern_config=0b00100100
     )  # control RGB3 on/off in each patern slot (7 -> 0)
     ktd2052.pattern_configuration_rgb(
-        rgbModule=KTD2052_RGBModuleSelect.RGB_MODULE_4, patternConfig=0b00011000
+        rgb_module=KTD2052RGBModuleSelect.RGB_MODULE_4, pattern_config=0b00011000
     )  # control RGB4 on/off in each patern slot (7 -> 0)
 
     # Alternate way to configure the patterns by slot for visualization/convenience
@@ -219,30 +219,30 @@ def pattern_generator_example(cycles, fade1):
     # )
 
     # WDT must be set BEFORE control On -> otherwise cycle count will be off
-    ktd2052.pattern_cycles_WDT_config(cycles)  # (255 = continue forever)
-    allRGB_normalMode(FadeRate.RATE_125MS)  # sets fade0 (global Fade) & sets to normal Enable
+    ktd2052.pattern_cycles_config_wdt(cycles)  # (255 = continue forever)
+    allrgb_normalmode(FadeRate.RATE_125MS)  # sets fade0 (global Fade) & sets to normal Enable
 
     while 1:  # pattern generator will independently run cycles
         time.sleep(5)
-        cyclesLeft = ktd2052.check_pattern_cycles_remaining()
-        if cyclesLeft == 0:
+        cycles_left = ktd2052.check_pattern_cycles_remaining()
+        if cycles_left == 0:
             global_reset()  # clean regs
             break
-        elif cyclesLeft == 40:
-            ktd2052.set_RGBX_color(0x0000FF)  # colors can be changed mid cycle
+        elif cycles_left == 40:
+            ktd2052.set_rgbx_color(0x0000FF)  # colors can be changed mid cycle
 
 
 global_reset()
 ktd2052.global_control(
-    enableMode=EnableMode.MODE_DAY,
-    brightExtend=1,
-    coolExtend=CoolExtend_Temp.DEGREES_105C,
-    fadeRate=None,
+    enable_mode=EnableMode.MODE_DAY,
+    bright_ext=1,
+    cool_ext=CoolExtendTemp.DEGREES_105C,
+    fade_rate0=None,
 )
 
 ktd2052.check_device_status()
-allRGB_normalMode(FadeRate.RATE_125MS)  # sets fade0 (global Fade) & sets to normal Enable
-allRGB_off(FadeRate.RATE_125MS)
+allrgb_normalmode(FadeRate.RATE_125MS)  # sets fade0 (global Fade) & sets to normal Enable
+allrgb_off(FadeRate.RATE_125MS)
 while True:
     print("No Pattern Generatior, SRGB (Standard Red Green Blue) Adjustment Example")
     srgb_example(127, 127, 127, 90, 70, 60)
