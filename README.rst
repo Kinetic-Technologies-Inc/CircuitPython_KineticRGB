@@ -44,10 +44,8 @@ Tutorial with QTPY RP2040
 
 Required Hardware
 *****************
-.. note::
 
-    Purchasing either `KTD2061 Eval Kit <https://www.digikey.com/short/m7znbhqt>`_ or `KTD2052 Eval Kit <https://www.digikey.com/short/t8zq5h5t>`_
-    comes with everything needed.
+`Purchase Links <https://circuitpython-kineticrgb.readthedocs.io/en/latest/purchaselinks.html>`_
 
 Individual Components:
 ----------------------

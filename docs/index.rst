@@ -28,15 +28,12 @@
 
 
 .. toctree::
-    :caption: DigiKey Purchase Links
-    :maxdepth: 2
+    :caption: Where to Buy
+    :maxdepth: 1
     :hidden:
 
-    KTD2061 Eval Kit (Complete Bundle) <https://www.digikey.com/short/m7znbhqt>
-    KTD2052 Eval Kit (Complete Bundle) <https://www.digikey.com/short/t8zq5h5t>
-    QTPY RP2040 <https://www.digikey.com/short/1dbr27h5>
-    Stemma Cable <https://www.digikey.com/short/h3nnwqjd>
-    USBC Cable <https://www.digikey.com/short/hwqhqwn4>
+    Links <purchaselinks>
+
 
 
 .. toctree::
