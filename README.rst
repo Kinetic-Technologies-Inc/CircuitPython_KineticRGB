@@ -65,8 +65,8 @@ Individual Components:
 3. Connect your Kinetic Product to the QTPY RP2040 via Adafruit Stemma Cable.
 4. Copy any of the below examples into code.py on your QTPY RP2040.
 
-    a. :ref:`KTD2061 Series Basic Test <ktd2061_series_basic_test>`
-    b. :ref:`KTD2052 Series Basic Test <ktd2052_series_basic_test>`
+    a. `KTD2061 Series Basic Test`_
+    b. `KTD2052 Series Basic Test`_
     c. `KTD2061 Series Simple Test <https://github.com/Kinetic-Technologies-Inc/CircuitPython_KineticRGB/blob/main/examples/kinetic_rgb_ktd2061_simpletest.py>`_
     d. `KTD2052 Series Simple Test <https://github.com/Kinetic-Technologies-Inc/CircuitPython_KineticRGB/blob/main/examples/kinetic_rgb_ktd2052_simpletest.py>`_
 
