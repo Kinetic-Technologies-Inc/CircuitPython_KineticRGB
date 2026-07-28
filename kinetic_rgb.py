@@ -12,9 +12,9 @@ CircuitPython driver for Kinetic Technologies KTD2061 and KTD2052 RGB LED driver
 
 Hardware
 --------
-* Kinetic Technologies `KTD2061 RGB LED Driver <https://www.kinet-ic.com/ktd2061/>`
+* Kinetic Technologies `KTD2061 RGB LED Driver <https://www.kinet-ic.com/ktd2061/>`_
     * Also support KTD2061 variants (KTD2058, KTD2059, KTD2060)
-* Kinetic Technologies `KTD2052A RGB LED Driver <https://www.kinet-ic.com/ktd2052/>`
+* Kinetic Technologies `KTD2052A RGB LED Driver <https://www.kinet-ic.com/ktd2052/>`_
     * Also support KTD2052 variants (KTD2052B, KTD2052C, KTD2052D)
 
 
@@ -47,7 +47,7 @@ Quick Start Usage Example
 """
 
 __version__ = "0.0.0+auto.0"
-__repo__ = "https://github.com/Kinetic-Technologies-Inc/Kinetic_CircuitPython_RGB.git"
+__repo__ = "https://github.com/Kinetic-Technologies-Inc/CircuitPython_KineticRGB.git"
 
 # imports
 try:
@@ -409,20 +409,20 @@ class KineticRGBSupport:
         red = (scaled_color_hex >> 16) & 0xFF
         grn = (scaled_color_hex >> 8) & 0xFF
         blu = (scaled_color_hex >> 0) & 0xFF
-        scaled_red = min(
-            round(red * bright_scale)
+        scaled_red = (
+            min(round(red * bright_scale), r_max)
             if led_sel in {RGBSelectLed.MODULE, RGBSelectLed.RED}
-            else r_max
+            else red
         )
-        scaled_grn = min(
-            round(grn * bright_scale)
+        scaled_grn = (
+            min(round(grn * bright_scale), grn_max)
             if led_sel in {RGBSelectLed.MODULE, RGBSelectLed.GREEN}
-            else grn_max
+            else grn
         )
-        scaled_blu = min(
-            round(blu * bright_scale)
+        scaled_blu = (
+            min(round(blu * bright_scale), blu_max)
             if led_sel in {RGBSelectLed.MODULE, RGBSelectLed.BLUE}
-            else blu_max
+            else blu
         )
 
         self._write_one_register(register_group[0], scaled_red)
@@ -458,41 +458,44 @@ class SeriesKTD2061(KineticRGBSupport):
         self._color1_scaled = None
         self._control_byte = 0
 
-    def debug_print_all(self):
+    def debug_print_all(self) -> None:
         for reg_addr in range(0x02, 0x0F):
             print(f"Register 0x{reg_addr:02X}: {bin(self._read_one_register(reg_addr))}")
 
-    def check_device_status(self):
+    def check_device_status(self) -> tuple[int, int]:
         """Check status of the device via register 0x00 and 0x01
 
-        Please refer to page 9, 10, and 16 of the KTD2061 Series datasheet for more details.
-        Reads and validates Register 0x00
-            Bits  : Description
-            [7:5] : Vendor ID
-                        0b101 for Kinetic Technologies
-            [4:0] : Die ID
-                        0b00100 for KTD2061/60/59/58 Series
-        Reads and parses Register 0x01
-            Bits  : Description
-            [7:4] : Die Revison
-                        0001 = prototype
-                        0010 = engineering samples
-                        0011 = mass production *
-            [3:3] : Short-Circuit Protection Status
-                        0 = no LED_n output is shorted to ground *
-                        1 = at least one LED_n output is shorted to ground
-            [2:2] : BrightExtend™ Dropout Status
-                        0 = there is no dropout, or BrightExtend™ is not enabled *
-                        1 = there is dropout, and BrightExtend™ is enabled and active
-            [1:1] : CoolExtend™ Die Temperature Status
-                        0 = the die is not hot, and CoolExtend™ is not active *
-                        1 = the die is hot, and CoolExtend™ is active
-            [0:0] : VCC Under-Voltage Lockout or Over Temperature Shutdown Status
-                        0 = VCC is above VUVLO, and the die is not in thermal shutdown *
-                        1 = VCC is between VPOR and VUVLO, or the die is in thermal shutdown
-            * indicates Expected Value
+        **Register 0x00**
 
-        :returns: (id_reg, status_reg)
+        * **[7:5]** Vendor ID
+            * ``0b101``: Kinetic Technologies
+        * **[4:0]** Die ID
+            * ``0b00100``: KTD2061/60/59/58 Series
+
+        **Register 0x01**
+
+        * **[7:4]** Die Revison
+            * ``0b0001``: prototype
+            * ``0b0010``: engineering samples
+            * ``0b0011``: mass production *(expected)*
+        * **[3:3]** Short-Circuit Protection Status
+            * ``0b0``: No LED_n output is shorted to ground *(expected)*
+            * ``0b1``: At least one LED_n output is shorted to ground
+        * **[2:2]** BrightExtend™ Dropout Status
+            * ``0b0``: No dropout, or BrightExtend™ is not enabled *(expected)*
+            * ``0b1``: Dropout, and BrightExtend™ is enabled and active
+        * **[1:1]** CoolExtend™ Die Temperature Status
+            * ``0b0``: Die is not hot, and CoolExtend™ is not active *(expected)*
+            * ``0b1``: Die is hot, and CoolExtend™ is active
+        * **[0:0]** VCC Under-Voltage Lockout or Over Temperature Shutdown Status
+            * ``0b0``: VCC is above VUVLO, and the die is not in thermal shutdown *(expected)*
+            * ``0b1``: VCC is between VPOR and VUVLO, or the die is in thermal shutdown
+
+        .. seealso::
+
+            Page 9, 10, and 16 of the KTD2061 Series datasheet for more details.
+
+        :returns: Tuple of ``(id_reg, status_reg)`` values
         """
         id_reg = self._read_one_register(KTD2061RegMap.REG_ID)
         if ((id_reg >> 5) == 0b101) and ((id_reg & 0b11111) == 0b00100):
@@ -529,22 +532,40 @@ class SeriesKTD2061(KineticRGBSupport):
 
         return id_reg, status_reg
 
-    def global_control(self, enable_mode=None, bright_ext=None, cool_ext=None, fade_rate0=None):
-        """Configure enable mode/brightExtend/coolExtend/fadeRate of all LEDS.
+    def global_control(
+        self,
+        enable_mode: int | None = None,
+        bright_ext: int | None = None,
+        cool_ext: int | None = None,
+        fade_rate0: int | None = None,
+    ) -> None:
+        """Configure enable mode/brightExtend/coolExtend/fadeRate0 of all LEDS.
 
-        Refer to page 9-10 of the KTD2061 Series datasheet for more details
+        Recommended Quick Start settings is:
+        .. code-block:: python
 
-        Recommended Quick Start settings is:    enable_mode = EnableMode.MODE_Day
-                                                bright_extend = 1
-                                                cool_extend = CoolExtendTemp.DEGREES_105C
-                                                fade_rate0 = FadeRate.RATE_500MS
+            enable_mode = EnableMode.MODE_Day
+            bright_extend = 1
+            cool_extend = CoolExtendTemp.DEGREES_105C
+            fade_rate0 = FadeRate.RATE_500MS
 
-        If any of the below parameters are "None", it will use the current value/default
+        .. seealso::
 
-        :param enable_mode: see EnableMode for options
+            Pages 9 & 10 of the KTD2061 Series datasheet for more details.
+
+        .. note::
+
+            If the rgb modules are not enabled on, Day/Night mode will not turn them on.
+
+        If any of the below parameters are ``None`` (or omitted), it will use the
+        existing values so that the register value is preserved
+
+        :param enable_mode: see EnableMode for options (0-3)
         :param bright_ext:  0 = Disabled, 1 = Enabled
-        :param cool_ext:    see CoolExtendTemp for options
+        :param cool_ext:    see CoolExtendTemp for options (0-3)
         :param fade_rate0:  see FadeRate for options (0-7)
+        :raises TypeError: If any parameter is not of the correct type (int | None)
+        :raises ValueError: If any parameter is not within the valid range
         """
 
         enable_mode = (self._control_byte >> 6) & 0b011 if enable_mode is None else enable_mode
@@ -573,13 +594,11 @@ class SeriesKTD2061(KineticRGBSupport):
             )
             self._write_one_register(KTD2061RegMap.REG_CONTROL, self._control_byte)
 
-    def global_reset_to_defaults(self):
+    def global_reset_to_defaults(self) -> None:
         """Reset all device registers to their default values."""
 
-        self._write_one_register(
-            KTD2061RegMap.REG_CONTROL,
-            (self._control_byte | (EnableMode.MODE_RESET_REGS << 6)),
-        )
+        self._control_byte |= EnableMode.MODE_RESET_REGS << 6
+        self._write_one_register(KTD2061RegMap.REG_CONTROL, self._control_byte)
         self._control_byte = 0
         # default Values in corresponding regs [0x03, 0x04, 0x05] (RR, GG, BB)
         self._color0_no_scale = 0x282828
@@ -596,16 +615,27 @@ class SeriesKTD2061(KineticRGBSupport):
             KTD2061RegMap.REG_ISELC34: 0x00,
         }
 
-    def set_color0(self, hex_color_code, adjust_color=True):
+    def set_color0(self, hex_color_code: int, adjust_color: bool = True) -> None:
         """Set the color of RGBColorOption0 (R0, G0, B0)
 
         This can be used in tandem with set_color1 to create an array of colors.
-        Supports both with and without adjusting for sRGB (visual)
-            Please try out with and without adjusting for better understanding
-        Refer page 11 and 17-18 of the KTD2061 Series datasheet for more details.
+        Supports both with and without adjusting for sRGB (visual). Testing both is recommended.
+
+        .. seealso::
+
+            Page 11 and 17-18 of the KTD2061 Series datasheet for more details.
+
+        .. note::
+
+            If color0 is set to 0x000000, then selectively enabling the rgb module will not turn
+            it on.
+
+            Fade0 will apply to reduce flicker if the colors are changed mid-pattern.
 
         :param hex_color_code: 24-bit hex color code in the format 0xRRGGBB
-        :param adjust_color: adjusts the color values based on the SRGB lookup table if True
+        :param adjust_color: if True, adjusts color code for sRGB (visual)
+        :raise TypeError: If any parameter is not of the correct type (int or bool)
+        :raise ValueError: If any parameter is not within the valid range
         """
         if not isinstance(hex_color_code, int):
             raise TypeError(f"hex_color_code must be an int, got {type(hex_color_code).__name__}")
@@ -618,17 +648,29 @@ class SeriesKTD2061(KineticRGBSupport):
         self._color0_no_scale = hex_color_code
         self._color0_scaled = None if not adjust_color else new_color
 
-    def set_color1(self, hex_color_code, adjust_color=True):
+    def set_color1(self, hex_color_code: int, adjust_color: bool = True) -> None:
         """Set the color of RGBColorOption1 (R1, G1, B1).
 
         This can be used in tandem with set_color0 to create an array of colors.
-        Supports both with and without adjusting for sRGB (visual)
-            Please try out with and without adjusting for better understanding
-        Refer to page 11 and 17-18 of the KTD2061 Series datasheet for more details.
+        Supports both with and without adjusting for sRGB (visual). Testing both is recommended.
+
+        .. seealso::
+
+            Page 11 and 17-18 of the KTD2061 Series datasheet for more details.
+
+        .. note::
+
+            If color1 is set to 0x000000, then selectively enabling the rgb module will not turn
+            it on.
+
+            Fade0 will apply to reduce flicker if the colors are changed mid-pattern.
 
         :param hex_color_code: 24-bit hex color code in the format 0xRRGGBB
-        :param adjust_color: adjusts the color values based on the SRGB lookup table if True
+        :param adjust_color: if True, adjusts color code for sRGB (visual)
+        :raise TypeError: If any parameter is not of the correct type (int or bool)
+        :raise ValueError: If any parameter is not within the valid range
         """
+
         if not isinstance(hex_color_code, int):
             raise TypeError(f"hex_color_code must be an int, got {type(hex_color_code).__name__}")
         if hex_color_code < 0x000000 or hex_color_code > 0xFFFFFF:
@@ -642,27 +684,33 @@ class SeriesKTD2061(KineticRGBSupport):
 
     def set_rgb_module_color_mix(
         self,
-        rgb_module=KTD2061RGBModuleSelect.RGB_MODULE_ALL,
-        red_option=0,
-        grn_option=0,
-        blu_option=0,
-    ):
+        rgb_module: int = KTD2061RGBModuleSelect.RGB_MODULE_ALL,
+        red_option: int = 0,
+        grn_option: int = 0,
+        blu_option: int = 0,
+    ) -> None:
         """Set the color of any/all RGB Modules by mixing color0 and color1.
 
         Each RGB LED mix color0 and color1, allowing for 8 different colors across the modules.
-        * For example, the combination of r1g0b1 can be selected.
-        * If the colors are changed mid-pattern, fade0 will apply to reduce flicker.
-        * Refer to page 11, 19-21 of the KTD2061 Series datasheet for more details.
+            * i.e. The combination of r1g0b1 can be selected.
 
-        .. note:
-            If RGB Modules are selectively enabled off, neither Day nor Night Mode will turn on
-            those modules. By the same principle, if color0/color1 are set to 0x000000, then
-            neither Day nor Night mode will turn on the modules using those.
+        .. seealso::
+
+            Page 11, 19-21 of the KTD2061 Series datasheet for more details.
+
+        .. note::
+
+            Setting the color mix does not turn on the module. If either color0 or color1 are set
+            to 0x000000, then even selectively enabling the rgb module will not turn it on.
+
+            Fade0 will apply to reduce flicker if the colors are changed mid-pattern.
 
         :param rgb_module: The selected RGB module, see KTD2061_RGBModuleSelect
         :param red_option: The red   RGBColorOption to output on the module (0 or 1)
         :param grn_option: The green RGBColorOption to output on the module (0 or 1)
         :param blu_option: The blue  RGBColorOption to output on the module (0 or 1)
+        :raise TypeError: If any parameter is not of the correct type (int)
+        :raise ValueError: If any parameter is not within the valid range
         """
 
         if not isinstance(rgb_module, int):
@@ -705,17 +753,25 @@ class SeriesKTD2061(KineticRGBSupport):
             self._rgb_module_control_regs[reg_addr] = rgb_color_mix
             self._write_one_register(reg_addr, rgb_color_mix)
 
-    def set_color0_led_brightness(self, led_sel=RGBSelectLed.MODULE, brightness_percent=50):
+    def set_color0_led_brightness(
+        self, led_sel: int = RGBSelectLed.MODULE, brightness_percent: int = 50
+    ) -> None:
         """Sets the brightness of color0 (R, G, B, All) according to the specified percentage.
 
-        .. note:
-            If the color was not scaled to sRGB when setting using set_color0, the brightness
-            adjustment may not be as expected.
+        **Important**:
+            Due to the KTD2061 being current controlled, the color tone WILL shift when adjusting
+            brightness.
 
-        Important: Due to the KTD2061 being current controlled, the color tone WILL shift
+        .. note::
+
+            If the color was not scaled to sRGB when setting using set_color0, the brightness
+            adjustment may not be as expected. Also, the brightness can be adjusted even if the
+            rgb module is not enabled.
 
         :param led_sel: The LED to adjust the brightness of, see RGB_LED_Select for options
         :param brightness_percent: The new brightness level (0 - 200)
+        :raise TypeError: If any parameter is not of the correct type (int)
+        :raise ValueError: If any parameter is not within the valid range
         """
 
         for param, name, valid_range in (
@@ -729,7 +785,7 @@ class SeriesKTD2061(KineticRGBSupport):
 
         if self._color0_scaled is None:
             print(
-                "Warning: Color is not scaled to sRGB, brightness adjustment may not be as expected"
+                "Warning: Color is not scaled to sRGB,brightness adjustment may not be as expected"
             )
 
         color_hex_code = (
@@ -739,17 +795,25 @@ class SeriesKTD2061(KineticRGBSupport):
             2061, 0, color_hex_code, led_sel, brightness_percent
         )
 
-    def set_color1_led_brightness(self, led_sel=RGBSelectLed.MODULE, brightness_percent=50):
+    def set_color1_led_brightness(
+        self, led_sel: int = RGBSelectLed.MODULE, brightness_percent: int = 50
+    ) -> None:
         """Sets the brightness of color1 (R, G, B, All) according to the specified percentage.
 
-        Note:
-            If the color was not scaled to sRGB when setting using set_color0, the brightness
-            adjustment may not be as expected.
+        **Important**:
+            Due to the KTD2061 being current controlled, the color tone WILL shift when adjusting
+            brightness.
 
-        Important: Due to the KTD2061 being current controlled, the color tone WILL shift
+        .. note::
+
+            If the color was not scaled to sRGB when setting using set_color0, the brightness
+            adjustment may not be as expected. Also, the brightness can be adjusted even if the
+            rgb module is not enabled.
 
         :param led_sel: The LED to adjust the brightness of, see RGB_LED_Select for options
         :param brightness_percent: The new brightness level (0 - 200)
+        :raise TypeError: If any parameter is not of the correct type (int)
+        :raise ValueError: If any parameter is not within the valid range
         """
 
         for param, name, valid_range in (
@@ -763,7 +827,7 @@ class SeriesKTD2061(KineticRGBSupport):
 
         if self._color1_scaled is None:
             print(
-                "Warning: Brightness may not adjust as expected since color is not scaled to sRGB"
+                "Warning: Color is not scaled to sRGB,brightness adjustment may not be as expected"
             )
 
         color_hex_code = (
@@ -774,17 +838,20 @@ class SeriesKTD2061(KineticRGBSupport):
         )
 
     def set_rgb_module_to_on(
-        self, rgb_module=KTD2061RGBModuleSelect.RGB_MODULE_ALL, fade_rate=None
-    ):
+        self, rgb_module: int = KTD2061RGBModuleSelect.RGB_MODULE_ALL, fade_rate: int | None = None
+    ) -> None:
         """Fades on selected RGB module.
 
-        .. note:
-            If RGB Modules are selectively enabled off, neither Day nor Night Mode will turn on
-            those modules. By the same principle, if color0/color1 are set to 0x000000, then
-            neither Day nor Night mode will turn on the modules using those.
+        .. note::
+
+            If Day/Night Mode is not enabled, enabling the rgb module(s) will not turn them on.
+            Additionally, if color0/color1 are set to 0x000000, the rgb modules will not turn
+            on even if Day/Night mode is enabled.
 
         :param rgb_module: The RGB module to control, see KTD2061_RGBModuleSelect for options
         :param fade_rate: See FadeRate for options, default is None (use existing setting)
+        :raise TypeError: If any parameter is not of the correct type (int, None)
+        :raise ValueError: If any parameter is not within the valid range
         """
 
         # Assign existing setting if desired (from global control register)
@@ -817,17 +884,18 @@ class SeriesKTD2061(KineticRGBSupport):
             self._write_one_register(reg_addr, rgb_config)
 
     def set_rgb_module_to_off(
-        self, rgb_module=KTD2061RGBModuleSelect.RGB_MODULE_ALL, fade_rate=None
-    ):
+        self, rgb_module: int = KTD2061RGBModuleSelect.RGB_MODULE_ALL, fade_rate: int | None = None
+    ) -> None:
         """Fades off selected RGB module.
 
-        .. note:
-            If RGB Modules are selectively enabled off, neither Day nor Night Mode will turn on
-            those modules. By the same principle, if color0/color1 are set to 0x000000, then
-            neither Day nor Night mode will turn on the modules using those.
+        .. note::
 
-        :param rgb_module:  The RGB module to control, see KTD2061_RGBModuleSelect for options
+            Day/Night Mode will not affect the fade off of selected RGB modules.
+
+        :param rgb_module: The RGB module to control, see KTD2061_RGBModuleSelect for options
         :param fade_rate: See FadeRate for options, default is None (use existing setting)
+        :raise TypeError: If any parameter is not of the correct type (int, None)
+        :raise ValueError: If any parameter is not within the valid range
         """
 
         # Assign existing setting if desired (from global control register)
@@ -861,6 +929,7 @@ class SeriesKTD2061(KineticRGBSupport):
 
 
 """
+
 ###################################################################################################
 # KTD2052 Series Specific Class - inherits from Kinetic_RGB_Support ###############################
 ###################################################################################################
@@ -906,38 +975,43 @@ class SeriesKTD2052(KineticRGBSupport):
         )
         self._patternCycles = 0b01000000 if autobreathe else 0x00
 
-    def debug_print_all(self):
+    def debug_print_all(self) -> None:
         for reg_addr in range(0x02, 0x15):
             print(f"Register 0x{reg_addr:02X}: {bin(self._read_one_register(reg_addr))}")
 
-    def check_device_status(self):
+    def check_device_status(self) -> None:
         """Check status of the device via register 0x00 and 0x01
 
-        Please refer to page 9, 10, and 16 of the KTD2052 Series datasheet for more details.
-        Reads and validates Register 0x00
-            Bits  : Description
-            [7:5] : Vendor ID
-                        0b101 for Kinetic Technologies
-            [4:0] : Die ID
-                        0b00110 for KTD2052A/C
-                        0b00111 for KTD2052B/D
-            Reads and parses Register 0x01
-            Bits  : Description
-            [7:4] : Reserved
-            [3:3] : Short-Circuit Protection Status
-                        0 = no LED_n output is shorted to ground *
-                        1 = at least one LED_n output is shorted to ground
-            [2:2] : BrightExtend™ Dropout Status
-                        0 = there is no dropout, or BrightExtend™ is not enabled *
-                        1 = there is dropout, and BrightExtend™ is enabled and active
-            [1:1] : CoolExtend™ Die Temperature Status
-                        0 = the die is not hot, and CoolExtend™ is not active *
-                        1 = the die is hot, and CoolExtend™ is active
-            [0:0] : VCC Under-Voltage Lockout or Over Temperature Shutdown Status
-                        0 = VCC is above VUVLO, and the die is not in thermal shutdown *
-                        1 = VCC is between VPOR and VUVLO, or the die is in thermal shutdown
-            * indicates Expected Value
-        :returns: (id_reg, status_reg)
+        **Register 0x00**
+
+        * **[7:5]** Vendor ID
+            * ``0b101``: Kinetic Technologies
+        * **[4:0]** Die ID
+            * ``0b00110`` for KTD2052A/C
+            * ``0b00111`` for KTD2052B/D
+
+        **Register 0x01**
+
+        * **[7:4]** Reserved
+        * **[3:3]** Short-Circuit Protection Status
+            * ``0b0``: No LED_n output is shorted to ground *(expected)*
+            * ``0b1``: At least one LED_n output is shorted to ground
+        * **[2:2]** BrightExtend™ Dropout Status
+            * ``0b0``: No dropout, or BrightExtend™ is not enabled *(expected)*
+            * ``0b1``: Dropout, and BrightExtend™ is enabled and active
+        * **[1:1]** CoolExtend™ Die Temperature Status
+            * ``0b0``: Die is not hot, and CoolExtend™ is not active *(expected)*
+            * ``0b1``: Die is hot, and CoolExtend™ is active
+        * **[0:0]** VCC Under-Voltage Lockout or Over Temperature Shutdown Status
+            * ``0b0``: VCC is above VUVLO, and the die is not in thermal shutdown *(expected)*
+            * ``0b1``: VCC is between VPOR and VUVLO, or the die is in thermal shutdown
+
+        .. seealso::
+
+            Page 9, 10, and 16 of the KTD2052 Series datasheet for more details.
+
+
+        :returns: Tuple of ``(id_reg, status_reg)`` values
         """
         id_reg = self._read_one_register(KTD2052RegMap.REG_ID)
         if (id_reg >> 5) == 0b101:
@@ -975,22 +1049,40 @@ class SeriesKTD2052(KineticRGBSupport):
 
         return id_reg, status_reg
 
-    def global_control(self, enable_mode=None, bright_ext=None, cool_ext=None, fade_rate0=None):
-        """Configure enable mode/brightExtend/coolExtend/fadeRate of all LEDS
+    def global_control(
+        self,
+        enable_mode: int | None = None,
+        bright_ext: int | None = None,
+        cool_ext: int | None = None,
+        fade_rate0: int | None = None,
+    ) -> None:
+        """Configure enable mode/brightExtend/coolExtend/fadeRate0 of all LEDS
 
-        Refer to page 9-10 of the KTD2052 Series datasheet for more details
+        Recommended Quick Start settings is:
+        .. code-block:: python
 
-        Recommended Quick Start settings is:    enable_mode = EnableMode.MODE_Day
-                                                bright_ext = 1
-                                                cool_ext = CoolExtendTemp.DEGREES_105C
-                                                fade_rate0 = FadeRate.RATE_500MS
+            enable_mode = EnableMode.MODE_Day
+            bright_extend = 1
+            cool_extend = CoolExtendTemp.DEGREES_105C
+            fade_rate0 = FadeRate.RATE_500MS
 
-        If any of the below parameters are "None", it will use the current value/default
+        .. seealso::
 
-        :param enable_mode: see EnableMode for options, controls on/off of all RGB LED Modules
+            Pages 9 & 10 of the KTD2061 Series datasheet for more details.
+
+        .. note::
+
+            If colorX is set to 0x000000, Day/Night mode will not turn that rgb module on.
+
+        If any of the below parameters are ``None`` (or omitted), it will use the
+        existing values so that the register value is preserved
+
+        :param enable_mode: see EnableMode for options
         :param bright_ext:  0 = Disabled, 1 = Enabled
         :param cool_ext:    see CoolExtendTemp for options
         :param fade_rate0:  sets FadeRate0, see FadeRate for options
+        :raises TypeError: If any parameter is not of the correct type (int | None)
+        :raises ValueError: If any parameter is not within the valid range
         """
 
         enable_mode = (self._control_byte >> 6) & 0b011 if enable_mode is None else enable_mode
@@ -1019,12 +1111,11 @@ class SeriesKTD2052(KineticRGBSupport):
             )
             self._write_one_register(KTD2052RegMap.REG_CONTROL, self._control_byte)
 
-    def global_reset_to_defaults(self):
+    def global_reset_to_defaults(self) -> None:
         """Resets all device registers to their default values."""
-        self._write_one_register(
-            KTD2052RegMap.REG_CONTROL,
-            ((self._control_byte & 0b00111111) | (EnableMode.MODE_RESET_REGS << 6)),
-        )
+
+        self._control_byte |= EnableMode.MODE_RESET_REGS << 6
+        self._write_one_register(KTD2052RegMap.REG_CONTROL, self._control_byte)
         self._control_byte = 0b00000000 if self._autobreathe else 0b10111100
         # R = 0x03, 0x06, 0x09, 0x0C
         # G = 0x04, 0x07, 0x0A, 0x0D
@@ -1060,18 +1151,30 @@ class SeriesKTD2052(KineticRGBSupport):
         self._patternCycles = 0b01000000 if self._autobreathe else 0x00
 
     def set_rgbx_color(
-        self, hex_color, rgb_module=KTD2052RGBModuleSelect.RGB_MODULE_ALL, adjust_color=True
-    ):
+        self,
+        hex_color: int,
+        rgb_module: int = KTD2052RGBModuleSelect.RGB_MODULE_ALL,
+        adjust_color: bool = True,
+    ) -> None:
         """Sets the color of the specified RGB LED module
 
-        Supports both with and without adjusting for sRGB (visual)
-            Please try out with and without adjusting for better understanding
+        Supports both with and without adjusting for sRGB (visual). Testing both is recommended.
 
-        Refer page 11 and 17-18 of the KTD2052 Series datasheet for more details.
+        .. seealso::
+
+            Page 11 and 17-18 of the KTD2061 Series datasheet for more details.
+
+        .. note::
+
+            If Day/Night are not enabled, setting the color will not turn on the rgb module.
+
+            Fade0 will apply to reduce flicker if the colors are changed mid-pattern.
 
         :param hex_color: 24-bit hex color code in the format 0xRRGGBB
         :param rgb_module: RGB module to adjust the brightness of, see KTD2052_RGBModuleSelect
         :param adjust_color: adjusts the color values based on the SRGB lookup table if True
+        :raise TypeError: If any parameter is not of the correct type (int, bool)
+        :raise ValueError: If any parameter is not within the valid range
         """
 
         if not isinstance(hex_color, int):
@@ -1101,21 +1204,27 @@ class SeriesKTD2052(KineticRGBSupport):
 
     def set_colorx_led_brightness(
         self,
-        led_sel=RGBSelectLed.MODULE,
-        rgb_module=KTD2052RGBModuleSelect.RGB_MODULE_ALL,
-        brightness_percent=50,
-    ):
+        led_sel: int = RGBSelectLed.MODULE,
+        rgb_module: int = KTD2052RGBModuleSelect.RGB_MODULE_ALL,
+        brightness_percent: int = 50,
+    ) -> None:
         """Sets the brightness of colorX (R, G, B, All) according to the specified percentage.
 
-        .. note:
-            If the color was not scaled to sRGB when setting using set_color0, the brightness
-            adjustment may not be as expected.
+        **Important**:
+            Due to the KTD2052 being current controlled, the color tone WILL shift when adjusting
+            brightness.
 
-        Important: Due to the KTD2052 being current controlled, the color tone WILL shift
+        .. note::
+
+            If the color was not scaled to sRGB when setting using set_rgbX_color, the brightness
+            adjustment may not be as expected. Also, the brightness can be adjusted even if the
+            rgb module is not enabled.
 
         :param led_sel: LED to adjust the brightness of, see RGB_LED_Select
         :param rgb_module: RGB module to adjust the brightness of, see KTD2052_RGBModuleSelect
         :param brightness_percent: new brightness level (0 - 200)
+        :raise TypeError: If any parameter is not of the correct type (int)
+        :raise ValueError: If any parameter is not within the valid range
         """
         for param, name, valid_range in (
             (led_sel, "led_sel", 4),
@@ -1151,22 +1260,33 @@ class SeriesKTD2052(KineticRGBSupport):
             )
 
     def pattern_gen_control(
-        self, patterngen_mode=None, pattern_duration=None, patterngen_fade_rate1=None
-    ):
+        self,
+        patterngen_mode: int | None = None,
+        pattern_duration: int | None = None,
+        patterngen_fade_rate1: int | None = None,
+    ) -> None:
         """Configure the pattern generator (mode/pattern duration/fade rate1)
 
-        Refer to page 11 of the KTD2052 Series datasheet for more details
+        .. seealso::
+
+            Page 11, 15 of the KTD2052 Series datasheet for more details.
+            Defaults are dependent on the part number.
 
         Recommended Quick Start settings is:
-            * patternGenMode = KTD2052_PatternGenModes.GENERATE_4_PATTERNS
-            * patternDuration = KTD2052_PatternTimeLen.DURATION_500MS
-            * patternGenFadeRate = FadeRate.RATE_500MS
-        Or refer to page 15 of the KTD2052 Series datasheet as the defaults depend on AutoBreathe
+        .. code-block:: python
 
-        If any of the below parameters are "None", it will use the current value/default
-        :param patterngen_mode:  sets the amount of patterns to repeat
-        :param pattern_duration:  sets the duration of each pattern slot
-        :param patterngen_fade_rate1: sets FadeRate1 (toggleable with FadeRate0). See FadeRate
+            patterngen_mode = KTD2052_PatternGenModes.GENERATE_4_PATTERNS
+            pattern_duration = KTD2052_PatternTimeLen.DURATION_500MS
+            patterngen_fade_rate1 = FadeRate.RATE_500MS
+
+        If any of the below parameters are ``None`` (or omitted), it will use the
+        existing values so that the register value is preserved
+
+        :param patterngen_mode: amount of patterns generated, see KTD2052_PatternGenModes
+        :param pattern_duration: duration of each pattern slot, see KTD2052_PatternTimeLen
+        :param patterngen_fade_rate1: sets FadeRate1 (toggleable with FadeRate0), see FadeRate
+        :raises TypeError: If any parameter is not of the correct type (int, None)
+        :raises ValueError: If any parameter is not within the valid range
         """
 
         patterngen_mode = (
@@ -1202,20 +1322,18 @@ class SeriesKTD2052(KineticRGBSupport):
         )
         self._write_one_register(KTD2052RegMap.REG_PG_CNTL, self._patterngen_control_byte)
 
-    def pattern_slot_fade_selection(self, fade_option):
-        """Select the fade option for each pattern slot.
+    def pattern_slot_fade_selection(self, fade_option: int) -> None:
+        """Select the fade option (fade_rate0 or fade_rate1) for each pattern slot.
 
-        Select either the global fade rate (0x02[2:0]) or the pattern gen fade rate (0x0F[2:0])
-        Each bit position corresponds with the fadeOption for the pattern slot.
-            7 = FadeRate0 (global fade rate) or FadeRate1 (pattern gen fade rate) for slot 7
-            6 = FadeRate0 (global fade rate) or FadeRate1 (pattern gen fade rate) for slot 6
-            .
-            .
-            .
-            1 = FadeRate0 (global fade rate) or FadeRate1 (pattern gen fade rate) for slot 1
-            0 = FadeRate0 (global fade rate) or FadeRate1 (pattern gen fade rate) for slot 0
+        * fade_rate0: global fade rate      (0x02[2:0])
+        * fade_rate1: pattern gen fade rate (0x0F[2:0])
+
+        Set 0 for fade_rate0 and 1 for fade_rate1.
+        Bit positions correspond with pattern slots (7 -> 0, left to right).
 
         :param fade_option: 8 bit value, use 0bXXXXXXXX notation for readability
+        :raise TypeError: If fade_option is not an integer
+        :raise ValueError: If fade_option is not a valid 8-bit value
         """
         if not isinstance(fade_option, int):
             raise TypeError(f"fade_option must be an int, got {type(fade_option).__name__}")
@@ -1226,22 +1344,31 @@ class SeriesKTD2052(KineticRGBSupport):
         self._write_one_register(KTD2052RegMap.REG_PG_FADE, fade_option)
 
     def pattern_configuration_slot(
-        self, pattern_slot=0, rgb1_on=True, rgb2_on=False, rgb3_on=False, rgb4_on=False
-    ):
-        """Configure RGB Modules for the Pattern Generator by Slot
+        self,
+        pattern_slot: int = 0,
+        rgb1_on: bool = True,
+        rgb2_on: bool = False,
+        rgb3_on: bool = False,
+        rgb4_on: bool = False,
+    ) -> None:
+        """Configure RGB Modules for the Pattern Generator by *Slot*
 
         The KTD2052 series contains a pattern generator with 8 max individual patterns.
         Each RGB channel can be independently controlled, fading on or off, per pattern slot.
         This functions controls the patterns by slot.
-            See pattern_configuration_rgb to control by rgb
+        * See pattern_configuration_rgb to control by rgb module
 
-        Use pattern_slot_fade_selection in tandem to configure the fade rates used per pattern
+        .. hint::
+
+            Use pattern_slot_fade_selection in tandem to configure the fade rates used per pattern
 
         :param pattern_slot: The slot number (0-7)
-        :param rgb1_on: On Status for RGB1 (True or False), default is True  (on)
-        :param rgb2_on: On Status for RGB2 (True or False), default is False (off)
-        :param rgb3_on: On Status for RGB3 (True or False), default is False (off)
-        :param rgb4_on: On Status for RGB4 (True or False), default is False (off)
+        :param rgb1_on: On Status for RGB1, default is True  (on)
+        :param rgb2_on: On Status for RGB2, default is False (off)
+        :param rgb3_on: On Status for RGB3, default is False (off)
+        :param rgb4_on: On Status for RGB4, default is False (off)
+        :raise TypeError: If any parameter is not of the correct type (int, bool)
+        :raise ValueError: If any parameter is not within the valid range
         """
 
         if not isinstance(pattern_slot, int):
@@ -1280,19 +1407,27 @@ class SeriesKTD2052(KineticRGBSupport):
         self._patterngen_rgb_config_regs[KTD2052RegMap.REG_PG_RGB4] = rgb4_pattern_config
 
     def pattern_configuration_rgb(
-        self, rgb_module=KTD2052RGBModuleSelect.RGB_MODULE_ALL, pattern_config=0b00000000
-    ):
-        """Configure RGB Modules for the Pattern Generator by RGB
+        self,
+        rgb_module: int = KTD2052RGBModuleSelect.RGB_MODULE_ALL,
+        pattern_config: int = 0b00000000,
+    ) -> None:
+        """Configure RGB Modules for the Pattern Generator by *RGB*
 
-        The KTD2052 series comes with a pattern generator that supports 8 configurable patterns.
-        Each RGB module can be independently controlled, fading on or off, per pattern slot.
+        The KTD2052 series contains a pattern generator with 8 max individual patterns.
+        Each RGB channel can be independently controlled, fading on or off, per pattern slot.
+        This functions controls the patterns by rgb module.
+        * See pattern_configuration_slot to control by pattern slot
 
-        This functions controls the patterns by rgb.
-        See pattern_configuration_slot to control by pattern slot
-        Use pattern_slot_fade_selection to control the fade selection of each pattern slot
+        .. hint::
 
-        :param rgb_module: The RGB channel number (1-4), see KTD2052_RGBModuleSelect
-        :param pattern_config: 8 bit pattern config, 1 = RGB ON. Use 0bXXXXXXXX
+            Use pattern_slot_fade_selection to control the fade selection of each pattern slot
+
+        :param fade_option: 8 bit value, use 0bXXXXXXXX notation for readability
+
+        :param rgb_module: The RGB module number (1-4), see KTD2052_RGBModuleSelect
+        :param pattern_config: 8 bit value, 1 = RGB ON. Use 0bXXXXXXXX notation for readability.
+        :raise TypeError: If any parameter is not of the correct type (int)
+        :raise ValueError: If any parameter is not within the valid range
         """
 
         if not isinstance(rgb_module, int):
@@ -1317,15 +1452,20 @@ class SeriesKTD2052(KineticRGBSupport):
             self._write_one_register(rgb_module_reg_addr, pattern_config)
             self._patterngen_rgb_config_regs[rgb_module_reg_addr] = pattern_config
 
-    def pattern_cycles_config_wdt(self, cycles):
+    def pattern_cycles_config_wdt(self, cycles: int) -> None:
         """Sets the repeating pattern cycles using the Watchdog Timer (WDT).
 
-        cycles =       0: Timeout, patterns done.
-        0 < cycles < 255: Number of cycles, counting down.
-        cycles =     255: Infinitely repeating pattern.
+        * ``cycles =       0``: Timeout, patterns done.
+        * ``0 < cycles < 255``: Number of cycles, counting down.
+        * ``cycles =     255``: Infinitely repeating pattern.
 
-        Note: must write twice to internally transfer & i2c acknowledge.
+        .. note::
+
+            Must write twice to internally transfer & i2c acknowledge.
+
         :param cycles: Number of cycles for the WDT pattern. 255 cycles = infinitly repeating
+        :raise TypeError: If cycles is not an integer
+        :raise ValueError: If cycles is not within the valid range (0-255)
         """
 
         if not isinstance(cycles, int):
@@ -1335,25 +1475,28 @@ class SeriesKTD2052(KineticRGBSupport):
         self._write_one_register(KTD2052RegMap.REG_PG_WDT, cycles)
         self._write_one_register(KTD2052RegMap.REG_PG_WDT, cycles)
 
-    def check_pattern_cycles_remaining(self):
-        """
-        Checks the remaining cycles for the Watchdog Timer (WDT) pattern.
+    def check_pattern_cycles_remaining(self) -> int:
+        """Checks the remaining cycles for the Watchdog Timer (WDT) pattern.
+
+        * ``cycles =       0``: Timeout, patterns done.
+        * ``0 < cycles < 255``: Number of cycles, counting down.
+        * ``cycles =     255``: Infinitely repeating pattern.
 
         :returns: Number of remaining cycles
-            cycles =       0: Timeout, patterns done.
-            0 < cycles < 255: Number of cycles, counting down.
-            cycles =     255: Infinitely repeating pattern.
         """
 
         cycles = self._read_one_register(KTD2052RegMap.REG_PG_WDT)
+
         if cycles == 0:
             self._control_byte &= 0b00111111
             self._control_byte |= EnableMode.MODE_GLOBAL_OFF << 6
-            print("Watchdog Timer pattern has timed out.")
-        elif cycles < 255:
-            print(f"{cycles} cycles remaining for Watchdog Timer pattern.")
-        else:
-            print("Watchdog Timer pattern is infinitely repeating with no countdown.")
+
+        # if cycles == 0:
+        #     print("Watchdog Timer pattern has timed out.")
+        # elif cycles < 255:
+        #     print(f"{cycles} cycles remaining for Watchdog Timer pattern.")
+        # else:
+        #     print("Watchdog Timer pattern is infinitely repeating with no countdown.")
 
         return cycles
 

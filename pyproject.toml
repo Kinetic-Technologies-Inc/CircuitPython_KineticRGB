@@ -11,14 +11,14 @@ requires = [
 ]
 
 [project]
-name = "kinetic-circuitpython-rgb"
+name = "circuitpython-kineticrgb"
 description = "CircuitPython driver for Kinetic Technologies KTD2061 and KTD2052 RGB LED driver IC families."
 version = "0.0.0+auto.0"
 readme = "README.rst"
 authors = [
     {name = "Kinetic Technologies, Inc.", email = "ahuey@kinet-ic.com"}
 ]
-urls = {Homepage = "https://github.com/Kinetic-Technologies-Inc/Kinetic_CircuitPython_RGB"}
+urls = {Homepage = "https://github.com/Kinetic-Technologies-Inc/CircuitPython_KineticRGB"}
 keywords = [
     "adafruit",
     "blinka",

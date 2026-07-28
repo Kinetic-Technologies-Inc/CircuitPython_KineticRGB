@@ -9,3 +9,6 @@ API Reference
 
 .. automodule:: kinetic_rgb
     :members:
+    :undoc-members:
+    :show-inheritance:
+    :ignore-module-all:

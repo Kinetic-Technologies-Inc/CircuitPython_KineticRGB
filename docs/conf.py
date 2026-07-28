@@ -128,7 +128,7 @@ html_css_files = ["custom.css"]
 html_favicon = "_static/favicon.ico"
 
 # Output file base name for HTML help builder.
-htmlhelp_basename = "Kinetic_CircuitPython_Rgb_Librarydoc"
+htmlhelp_basename = "CircuitPython_KineticRGB_Librarydoc"
 
 # -- Options for LaTeX output ---------------------------------------------
 
@@ -149,8 +149,8 @@ latex_elements = {
 latex_documents = [
     (
         master_doc,
-        "Kinetic_CircuitPython_RGB_Library.tex",
-        "Kinetic CircuitPython RGB Library Documentation",
+        "CircuitPython_KineticRGB_Library.tex",
+        "CircuitPython KineticRGB Library Documentation",
         author,
         "manual",
     ),
@@ -163,8 +163,8 @@ latex_documents = [
 man_pages = [
     (
         master_doc,
-        "Kinetic_CircuitPython_RGB_Library",
-        "Kinetic CircuitPython RGB Library Documentation",
+        "CircuitPython_KineticRGB_Library",
+        "CircuitPython KineticRGB Library Documentation",
         [author],
         1,
     ),
@@ -178,10 +178,10 @@ man_pages = [
 texinfo_documents = [
     (
         master_doc,
-        "Kinetic_CircuitPython_RGB_Library",
+        "CircuitPython_KineticRGB_Library",
         "Kinetic CircuitPython RGB Library Documentation",
         author,
-        "Kinetic_CircuitPython_RGB_Library",
+        "CircuitPython_KineticRGB_Library",
         "One line description of project.",
         "Miscellaneous",
     ),
