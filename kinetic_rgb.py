@@ -511,23 +511,28 @@ class SeriesKTD2061(KineticRGBSupport):
                 "device status is good."
             )
         else:
+            die_rev = (status_reg >> 4) & 0b1111
+            sc_status = (status_reg >> 3) & 0b1
+            be_dropout = (status_reg >> 2) & 0b1
+            ce_active = (status_reg >> 1) & 0b1
+            vcc_under = status_reg & 0b1
+
             print("One or more issues detected in device status:")
-            print(f"Die Revision: {(status_reg >> 4):04b} (Expected 0011 for mass production)")
+            print(f"Die Revision: {die_rev:04b} (Expected 0011 for mass production)")
             print(
-                f"Short-Circuit Protection Status: {(status_reg >> 3) & 0b1}"
-                f" (Expected 0 for no shorts detected)"
+                f"Short-Circuit Protection Status: {sc_status} (Expected 0 for no shorts detected)"
             )
             print(
-                f"BrightExtend™ Dropout Status: {(status_reg >> 2) & 0b1}"
-                f" (Expected 0 for no dropout or BrightExtend™ not enabled)"
+                f"BrightExtend™ Dropout Status: {be_dropout}"
+                " (Expected 0 for no dropout or BrightExtend™ not enabled)"
             )
             print(
-                f"CoolExtend™ Die Temperature Status: {(status_reg >> 1) & 0b1}"
-                f" (Expected 0 for die not hot or CoolExtend™ not active)"
+                f"CoolExtend™ Die Temperature Status: {ce_active}"
+                " (Expected 0 for die not hot or CoolExtend™ not active)"
             )
             print(
-                f"VCC Under-Voltage Lockout or Over Temperature Shutdown Status: {status_reg & 0b1}"
-                f" (Expected 0 for VCC above VUVLO and die not in thermal shutdown)"
+                f"VCC Under-Voltage Lockout or Over Temperature Shutdown Status: {vcc_under}"
+                " (Expected 0 for VCC above VUVLO and die not in thermal shutdown)"
             )
 
         return id_reg, status_reg
@@ -1029,22 +1034,26 @@ class SeriesKTD2052(KineticRGBSupport):
         if status_reg & 0b1111 == 0:
             print("No faults detected, device status is good.")
         else:
+            sc_status = (status_reg >> 3) & 0b1
+            be_dropout = (status_reg >> 2) & 0b1
+            ce_active = (status_reg >> 1) & 0b1
+            vcc_under = status_reg & 0b1
+
             print("One or more issues detected in device status:")
             print(
-                f"Short-Circuit Protection Status: {(status_reg >> 3) & 0b1}"
-                f" (Expected 0 for no shorts detected)"
+                f"Short-Circuit Protection Status: {sc_status} (Expected 0 for no shorts detected)"
             )
             print(
-                f"BrightExtend™ Dropout Status: {(status_reg >> 2) & 0b1}"
-                f" (Expected 0 for no dropout or BrightExtend™ not enabled)"
+                f"BrightExtend™ Dropout Status: {be_dropout}"
+                " (Expected 0 for no dropout or BrightExtend™ not enabled)"
             )
             print(
-                f"CoolExtend™ Die Temperature Status: {(status_reg >> 1) & 0b1}"
-                f" (Expected 0 for die not hot or CoolExtend™ not active)"
+                f"CoolExtend™ Die Temperature Status: {ce_active}"
+                " (Expected 0 for die not hot or CoolExtend™ not active)"
             )
             print(
-                f"VCC Under-Voltage Lockout or Over Temperature Shutdown Status: {status_reg & 0b1}"
-                f" (Expected 0 for VCC above VUVLO and die not in thermal shutdown)"
+                f"VCC Under-Voltage Lockout or Over Temperature Shutdown Status: {vcc_under}"
+                " (Expected 0 for VCC above VUVLO and die not in thermal shutdown)"
             )
 
         return id_reg, status_reg
