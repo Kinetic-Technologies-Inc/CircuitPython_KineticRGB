@@ -1252,7 +1252,7 @@ class SeriesKTD2052(KineticRGBSupport):
         for rgb in modules:
             if getattr(self, f"_color{rgb}_scaled") is None:
                 print(
-                    f"Warning: Brightness may not adjust as expected since color of RGB module"
+                    "Warning: Brightness may not adjust as expected since color of RGB module"
                     f" {rgb} is not scaled to sRGB"
                 )
 
