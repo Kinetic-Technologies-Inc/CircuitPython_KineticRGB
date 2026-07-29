@@ -113,7 +113,7 @@ KTD2061 Series Basic Test
     KineticRGB.set_rgb_module_color_mix(KTD2061RGBModuleSelect.RGB_MODULE_ALL, 0, 0, 0)
     KineticRGB.set_rgb_module_to_on(KTD2061RGBModuleSelect.RGB_MODULE_ALL)
 
-.. image:: _static/KTD2061_BasicTest.png
+.. image:: https://github.com/Kinetic-Technologies-Inc/CircuitPython_KineticRGB/blob/main/docs/_static/KTD2061_BasicTest.png?raw=true
     :target: https://github.com/user-attachments/assets/d025db37-f2df-4e40-bc29-d68a1eb44c8c
     :alt: Click to view full Basic Test
 
@@ -121,7 +121,7 @@ KTD2061 Series Simple Test
 **************************
 `Simple Test <https://github.com/Kinetic-Technologies-Inc/CircuitPython_KineticRGB/blob/main/examples/kinetic_rgb_ktd2061_simpletest.py>`_
 
-.. image:: _static/KTD2061_SimpleTest.png
+.. image:: https://github.com/Kinetic-Technologies-Inc/CircuitPython_KineticRGB/blob/main/docs/_static/KTD2061_SimpleTest.png?raw=true
     :target: https://github.com/user-attachments/assets/dce268cd-03fe-4993-92a4-960c919cba3b
     :alt: Click to view full Simple Test
 
@@ -157,7 +157,7 @@ KTD2052 Series Basic Test
 
     KineticRGB.set_rgbx_color(CommonColors.SkyBlue, KTD2052RGBModuleSelect.RGB_MODULE_ALL)
 
-.. image:: _static/KTD2052_BasicTest.png
+.. image:: https://github.com/Kinetic-Technologies-Inc/CircuitPython_KineticRGB/blob/main/docs/_static/KTD2052_BasicTest.png?raw=true
     :target: https://github.com/user-attachments/assets/57ab64c9-374e-459c-8f2f-47f96e9f7c90
     :alt: Click to view full Basic Test
 
@@ -166,7 +166,7 @@ KTD2052 Series Simple Test
 **************************
 `Simple Test <https://github.com/Kinetic-Technologies-Inc/CircuitPython_KineticRGB/blob/main/examples/kinetic_rgb_ktd2052_simpletest.py>`_
 
-.. image:: _static/KTD2052_SimpleTest.png
+.. image:: https://github.com/Kinetic-Technologies-Inc/CircuitPython_KineticRGB/blob/main/docs/_static/KTD2052_SimpleTest.png?raw=true
     :target: https://github.com/user-attachments/assets/99d90483-77b8-4bec-8fd3-dbd7b111d4cf
     :alt: Click to view full Simple Test
 
